@@ -1,0 +1,270 @@
+{
+  "main": {
+    "id": "f2b158f2b6c600a5",
+    "type": "split",
+    "children": [
+      {
+        "id": "dc5fc60c697e4bc5",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "cbecd6ab6ed9eec0",
+            "type": "leaf",
+            "state": {
+              "type": "empty",
+              "state": {},
+              "icon": "lucide-file",
+              "title": "New tab"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "vertical"
+  },
+  "left": {
+    "id": "cc72d499b01a3b6d",
+    "type": "split",
+    "children": [
+      {
+        "id": "c374b01292f48602",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "3c390f21dbf3295f",
+            "type": "leaf",
+            "state": {
+              "type": "file-explorer",
+              "state": {
+                "sortOrder": "alphabetical",
+                "autoReveal": false
+              },
+              "icon": "lucide-folder-closed",
+              "title": "Files"
+            }
+          },
+          {
+            "id": "c38f89a83925e4d9",
+            "type": "leaf",
+            "state": {
+              "type": "search",
+              "state": {
+                "query": "",
+                "matchingCase": false,
+                "explainSearch": false,
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical"
+              },
+              "icon": "lucide-search",
+              "title": "Search"
+            }
+          },
+          {
+            "id": "07262f53278fff83",
+            "type": "leaf",
+            "state": {
+              "type": "bookmarks",
+              "state": {},
+              "icon": "lucide-bookmark",
+              "title": "Bookmarks"
+            }
+          },
+          {
+            "id": "de3701fe9f1e7119",
+            "type": "leaf",
+            "state": {
+              "type": "notebook-navigator",
+              "state": {},
+              "icon": "lucide-ghost",
+              "title": "notebook-navigator"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 374.5
+  },
+  "right": {
+    "id": "4ab0f58e0228c551",
+    "type": "split",
+    "children": [
+      {
+        "id": "acdcd0a67196eb60",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "3cfe00a587fa2121",
+            "type": "leaf",
+            "state": {
+              "type": "backlink",
+              "state": {
+                "file": "Advance Knowledge/Table Format.md",
+                "collapseAll": true,
+                "extraContext": false,
+                "sortOrder": "alphabetical",
+                "showSearch": false,
+                "searchQuery": "",
+                "backlinkCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-coming-in",
+              "title": "Backlinks for Table Format"
+            }
+          },
+          {
+            "id": "ecee44c41025d4b7",
+            "type": "leaf",
+            "state": {
+              "type": "outgoing-link",
+              "state": {
+                "file": "Phase_1/Tuan_01_Spark_Rasoot/notes.md",
+                "linksCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-going-out",
+              "title": "Outgoing links from notes"
+            }
+          },
+          {
+            "id": "9fb4818a440c0be2",
+            "type": "leaf",
+            "state": {
+              "type": "tag",
+              "state": {
+                "sortOrder": "alphabetical",
+                "useHierarchy": true,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-tags",
+              "title": "Tags"
+            }
+          },
+          {
+            "id": "eab46154a351d462",
+            "type": "leaf",
+            "state": {
+              "type": "all-properties",
+              "state": {
+                "sortOrder": "frequency",
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-archive",
+              "title": "All properties"
+            }
+          },
+          {
+            "id": "f5acd2092c14d125",
+            "type": "leaf",
+            "state": {
+              "type": "outline",
+              "state": {
+                "followCursor": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-list",
+              "title": "Outline"
+            }
+          },
+          {
+            "id": "22d79b3bf7e7dfcb",
+            "type": "leaf",
+            "state": {
+              "type": "empty",
+              "state": {},
+              "icon": "lucide-file",
+              "title": "New tab"
+            }
+          }
+        ],
+        "currentTab": 4
+      },
+      {
+        "id": "d25936fdb4c894b9",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "0b0f0eb13a1ebbcb",
+            "type": "leaf",
+            "state": {
+              "type": "graph",
+              "state": {},
+              "icon": "lucide-git-fork",
+              "title": "Graph view"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 433.5
+  },
+  "left-ribbon": {
+    "hiddenItems": {
+      "graph:Open graph view": false,
+      "switcher:Open quick switcher": false,
+      "canvas:Create new canvas": false,
+      "daily-notes:Open today's daily note": false,
+      "templates:Insert template": false,
+      "command-palette:Open command palette": false,
+      "bases:Create new base": false
+    }
+  },
+  "active": "3c390f21dbf3295f",
+  "lastOpenFiles": [
+    "00 - foundations/programming-languages/java-for-de/java-stream-api.md",
+    "00 - foundations/programming-languages/java-for-de/java-for-de-moc.md",
+    "00 - foundations/programming-languages/java-for-de/java-file-io.md",
+    "00 - foundations/programming-languages/java-for-de/java-exception-handling.md",
+    "00 - foundations/programming-languages/java-for-de/java-de-patterns-libraries.md",
+    "00 - foundations/programming-languages/java-for-de/java-data-types-for-de.md",
+    "00 - foundations/programming-languages/java-for-de/java-architecture-core.md",
+    "00 - foundations/programming-languages/java-for-de/java-collections-framework.md",
+    "00 - foundations/system-design/performance-scalability.md",
+    "00 - foundations/sql-fundamentals/sql-fundamentals.md",
+    "00 - foundations/python-for-de/python-sqlalchemy.md",
+    "00 - foundations/python-for-de/python-c3-linearization.md",
+    "00 - foundations/programming-languages/java-python-de.md",
+    "00 - foundations/programming-languages/java-for-data-engineering.md",
+    "00 - foundations/programming-languages/java-for-de",
+    "00 - foundations/image/HashTableChaining.png",
+    "00 - foundations/image/SQlAlchemyArchitcture.png",
+    "00 - foundations/image/B-Tree.png",
+    "00 - foundations/image/B-Tree Structure.png",
+    "00 - foundations/databases/b-tree-hash-table-data-structure.md",
+    "00 - foundations/image/B+TreeStructure.png",
+    "00 - foundations/system-design",
+    "00 - foundations/sql-fundamentals",
+    "00 - foundations/python-for-de",
+    "00 - foundations/programming-languages",
+    "00 - foundations/image",
+    "00 - foundations/Foundations-MOC.md",
+    "00 - foundations/databases",
+    "00 - foundations",
+    "01 - data-ingestion/kafka/overview-kafka.md",
+    "01 - data-ingestion/kafka/kafka-operations.md",
+    "01 - data-ingestion/kafka/kafka-internals.md",
+    "01 - data-ingestion/integration-patterns/multi-source-integration.md",
+    "01 - data-ingestion/ingestion-methods/api-file-ingestion.md",
+    "01 - data-ingestion/image/TopicsMessages.png",
+    "01 - data-ingestion/image/KafkaPartitions.png",
+    "01 - data-ingestion/image/KafkaProducer.png",
+    "01 - data-ingestion/image/KafkaConsumerGroup.png",
+    "01 - data-ingestion/image/KafkaConsumer.png",
+    "01 - data-ingestion/apache-kafka/kafka-overview.md",
+    "01 - data-ingestion/apache-kafka/kafka-operations.md",
+    "01 - data-ingestion/apache-kafka/kafka-internals.md",
+    "01 - data-ingestion/kafka",
+    "01 - data-ingestion/integration-patterns",
+    "01 - data-ingestion/Ingestion-MOC.md",
+    "09 - cloud-platforms/aws/aws-redshift.md",
+    "Untitled.canvas",
+    "Untitled 2.canvas",
+    "Untitled 1.canvas",
+    "Untitled 3.canvas"
+  ]
+}
