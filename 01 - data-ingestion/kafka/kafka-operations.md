@@ -5,15 +5,15 @@ tags:
   - operations
 updated: 2026-04-19
 prerequisite:
-  - "[[Overview Kafka]]"
+  - "[[kafka-overview]]"
   - "[[Kafka Internals]]"
 related:
-  - "[[Data Change Management]]"
-  - "[[Debezium - CDC Platform]]"
+  - "[[data-change-management]]"
+  - "[[debezium-cdc-platform]]"
 ---
 
 ## Prerequisite
-- [[Overview Kafka]] — Core concepts
+- [[kafka-overview]] — Core concepts
 - [[Kafka Internals]] — Hiểu cách Kafka hoạt động bên trong trước khi vận hành
 
 ## 1. Kafka CLI — Các lệnh cơ bản
@@ -36,7 +36,7 @@ kafka-topics.sh --describe \
   --bootstrap-server localhost:9092 \
   --topic orders
 
-# Tăng số partition (CHÚ Ý: không thể giảm!)
+# Tăng số partition (CHÚ : không thể giảm!)
 kafka-topics.sh --alter \
   --bootstrap-server localhost:9092 \
   --topic orders \
@@ -55,14 +55,14 @@ kafka-console-producer.sh \
   --property "key.separator=:" \
   --property "parse.key=true"
 
-# Đọc message từ đầu
+# c message từ đầu
 kafka-console-consumer.sh \
   --bootstrap-server localhost:9092 \
   --topic orders \
   --from-beginning \
   --group my-consumer-group
 
-# Đọc với format key + value
+# c với format key + value
 kafka-console-consumer.sh \
   --bootstrap-server localhost:9092 \
   --topic orders \
@@ -83,7 +83,7 @@ kafka-consumer-groups.sh --describe \
   --bootstrap-server localhost:9092 \
   --group my-consumer-group
 
-# Reset offset về đầu (NGUY HIỂM - sẽ replay toàn bộ data)
+# Reset offset v đầu (NGUY HIỂM - sẽ replay toàn bộ data)
 kafka-consumer-groups.sh --reset-offsets \
   --bootstrap-server localhost:9092 \
   --group my-consumer-group \
@@ -92,7 +92,7 @@ kafka-consumer-groups.sh --reset-offsets \
   --execute
 ```
 
-## 2. Configuration — Cấu hình quan trọng
+## 2. Configuration — Cấu hình quan trng
 
 ### 2.1 Broker Configuration
 
@@ -112,7 +112,7 @@ log.retention.bytes=-1              # Unlimited (default)
 log.segment.bytes=1073741824        # 1GB per segment
 
 # === Replication ===
-min.insync.replicas=2               # ⚠️ QUAN TRỌNG cho production
+min.insync.replicas=2               # ⚠ QUAN TRỌNG cho production
 unclean.leader.election.enable=false # Không cho phép replica out-of-sync làm leader
 ```
 
@@ -120,13 +120,13 @@ unclean.leader.election.enable=false # Không cho phép replica out-of-sync làm
 
 ```properties
 # === Durability ===
-acks=all                            # Chờ tất cả ISR ghi xong
+acks=all                            # Ch tất cả ISR ghi xong
 retries=2147483647                  # Retry vô hạn
 enable.idempotence=true             # Bật exactly-once
 
 # === Performance ===
 batch.size=16384                    # 16KB batch
-linger.ms=5                        # Chờ 5ms để gom batch
+linger.ms=5                        # Ch 5ms để gom batch
 compression.type=lz4               # Nén message (lz4 = nhanh, snappy = cân bằng)
 buffer.memory=33554432              # 32MB buffer
 ```
@@ -136,34 +136,34 @@ buffer.memory=33554432              # 32MB buffer
 ```properties
 # === Consumer Group ===
 group.id=order-processing-group
-auto.offset.reset=earliest          # Đọc từ đầu nếu không có offset
+auto.offset.reset=earliest          # c từ đầu nếu không có offset
 
 # === Commit ===
-enable.auto.commit=false            # ⚠️ Manual commit cho exactly-once
-isolation.level=read_committed      # Chỉ đọc message đã commit (dùng với transactions)
+enable.auto.commit=false            # ⚠ Manual commit cho exactly-once
+isolation.level=read_committed      # Chỉ đc message đã commit (dùng với transactions)
 
 # === Performance ===
-fetch.min.bytes=1024                # Chờ tối thiểu 1KB trước khi trả response
-fetch.max.wait.ms=500               # Hoặc chờ tối đa 500ms
+fetch.min.bytes=1024                # Ch tối thiểu 1KB trước khi trả response
+fetch.max.wait.ms=500               # Hoặc ch tối đa 500ms
 max.poll.records=500                # Tối đa 500 records mỗi lần poll
 ```
 
 ## 3. Monitoring — Theo dõi Kafka
 
-### 3.1 Metrics quan trọng
+### 3.1 Metrics quan trng
 
-| Metric | Ý nghĩa | Ngưỡng cảnh báo |
+| Metric |  nghĩa | Ngưỡng cảnh báo |
 |---|---|---|
 | **Consumer Lag** | Khoảng cách offset giữa producer và consumer | > 10,000 (tùy use case) |
 | **Under-Replicated Partitions** | Partition có replica chưa đồng bộ | > 0 |
-| **ISR Shrink Rate** | Tần suất replica bị loại khỏi ISR | > 0/min liên tục |
-| **Request Queue Size** | Số request đang chờ xử lý | Tăng liên tục |
-| **Log Flush Latency** | Thời gian ghi log ra disk | > 100ms |
+| **ISR Shrink Rate** | Tần suất replica bị loại khi ISR | > 0/min liên tục |
+| **Request Queue Size** | Số request đang ch xử lý | Tăng liên tục |
+| **Log Flush Latency** | Thi gian ghi log ra disk | > 100ms |
 | **Active Controller Count** | Số controller đang active | ≠ 1 (phải luôn = 1) |
 
 ### 3.2 Kiểm tra Consumer Lag
 
-Consumer Lag là metric **quan trọng nhất** cần theo dõi. Lag cao → consumer không xử lý kịp → data bị delay.
+Consumer Lag là metric **quan trng nhất** cần theo dõi. Lag cao → consumer không xử lý kịp → data bị delay.
 
 ```bash
 # Kiểm tra lag
@@ -173,21 +173,21 @@ kafka-consumer-groups.sh --describe \
 
 # Output:
 # TOPIC    PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG
-# orders   0          45000           50000           5000  ← lag 5000
+# orders   0          45000           50000           5000   lag 5000
 # orders   1          38000           40000           2000
-# orders   2          42000           42000           0     ← caught up
+# orders   2          42000           42000           0      caught up
 ```
 
 **Cách xử lý Lag cao:**
 1. **Thêm consumer** vào group (scale out)
 2. **Tăng partition** nếu cần (nhưng cần cẩn thận với ordering)
-3. **Tối ưu consumer** — giảm thời gian xử lý mỗi message
-4. **Tăng `max.poll.records`** — đọc nhiều records mỗi lần poll
+3. **Tối ưu consumer** — giảm thi gian xử lý mỗi message
+4. **Tăng `max.poll.records`** — đc nhiu records mỗi lần poll
 
 ### 3.3 Health Check nhanh
 
 ```bash
-# Kiểm tra cluster đang khỏe không
+# Kiểm tra cluster đang khe không
 kafka-metadata.sh --snapshot /var/kafka-data/__cluster_metadata-0/00000000000000000000.log \
   --cluster-id
 
@@ -203,8 +203,8 @@ kafka-topics.sh --describe \
 
 | Tham số | Mục đích | Trade-off |
 |---|---|---|
-| `batch.size` ↑ | Gom nhiều message vào 1 batch | Tăng throughput, tăng latency |
-| `linger.ms` ↑ | Chờ lâu hơn để gom batch | Tăng throughput, tăng latency |
+| `batch.size` ↑ | Gom nhiu message vào 1 batch | Tăng throughput, tăng latency |
+| `linger.ms` ↑ | Ch lâu hơn để gom batch | Tăng throughput, tăng latency |
 | `compression.type` | Nén message | Giảm network I/O, tăng CPU |
 | `acks=1` vs `acks=all` | Giảm round-trip | Tăng throughput, giảm durability |
 
@@ -212,9 +212,9 @@ kafka-topics.sh --describe \
 
 | Tham số | Mục đích | Trade-off |
 |---|---|---|
-| `fetch.min.bytes` ↑ | Chờ đủ data mới fetch | Tăng throughput, tăng latency |
-| `max.poll.records` ↑ | Xử lý nhiều records/batch | Tăng throughput, tăng memory |
-| `max.partition.fetch.bytes` ↑ | Fetch nhiều data/partition | Tăng throughput, tăng memory |
+| `fetch.min.bytes` ↑ | Ch đủ data mới fetch | Tăng throughput, tăng latency |
+| `max.poll.records` ↑ | Xử lý nhiu records/batch | Tăng throughput, tăng memory |
+| `max.partition.fetch.bytes` ↑ | Fetch nhiu data/partition | Tăng throughput, tăng memory |
 
 ### 4.3 Broker Tuning
 
@@ -244,7 +244,7 @@ Main Topic → Consumer → Xử lý thất bại → Dead Letter Topic
 
 ### 5.2 Schema Registry
 
-Đảm bảo producer và consumer dùng cùng schema, hỗ trợ schema evolution:
+ảm bảo producer và consumer dùng cùng schema, hỗ trợ schema evolution:
 
 ```
 Producer → Schema Registry (register/validate schema)
@@ -254,18 +254,18 @@ Producer → Schema Registry (register/validate schema)
 Consumer → Schema Registry (fetch schema by ID) → Deserialize
 ```
 
-> **Liên hệ**: [[File Format]] — Schema Registry dùng Avro format, tương tự cách Avro lưu schema kèm data.
+> **Liên hệ**: [[file-formats]] — Schema Registry dùng Avro format, tương tự cách Avro lưu schema kèm data.
 
 ---
 
-## 6. Câu hỏi ôn tập
+## 6. Câu hi ôn tập
 
 1. Lệnh nào dùng để kiểm tra **consumer lag**? Lag cao thì xử lý thế nào?
 2. Tại sao nên set `enable.auto.commit=false`? Nếu auto commit thì rủi ro gì?
-3. `min.insync.replicas=2` nghĩa là gì? Tại sao quan trọng cho production?
+3. `min.insync.replicas=2` nghĩa là gì? Tại sao quan trng cho production?
 4. So sánh `compression.type`: `none` vs `lz4` vs `snappy` vs `gzip`. Khi nào dùng loại nào?
 5. **Dead Letter Queue** dùng để làm gì? Khi nào cần DLQ?
-6. **Schema Registry** giải quyết vấn đề gì? Liên hệ với [[File Format|Avro schema evolution]].
+6. **Schema Registry** giải quyết vấn đ gì? Liên hệ với [[file-formats|Avro schema evolution]].
 7. `batch.size` và `linger.ms` ảnh hưởng thế nào đến throughput vs latency?
 
 ---
@@ -273,10 +273,11 @@ Consumer → Schema Registry (fetch schema by ID) → Deserialize
 ## 7. Related Topics
 
 Prerequisite:
-- [[Overview Kafka]] — Core concepts
+- [[kafka-overview]] — Core concepts
 - [[Kafka Internals]] — Hiểu internals trước khi tuning
 
 Liên quan:
-- [[Data Change Management]] — CDC pipeline cần cấu hình Kafka phù hợp (exactly-once, retention)
-- [[Debezium - CDC Platform]] — Debezium chạy trên Kafka Connect, cần hiểu connector configuration
-- [[File Format]] — Schema Registry dùng Avro, cần hiểu Avro schema evolution
+- [[data-change-management]] — CDC pipeline cần cấu hình Kafka phù hợp (exactly-once, retention)
+- [[debezium-cdc-platform]] — Debezium chạy trên Kafka Connect, cần hiểu connector configuration
+- [[file-formats]] — Schema Registry dùng Avro, cần hiểu Avro schema evolution
+

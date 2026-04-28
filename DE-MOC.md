@@ -13,7 +13,7 @@ Welcome to your Data Engineering knowledge base. Start here to navigate everythi
 
 Learn the fundamentals that everything else builds on.
 
-[[Foundations-MOC]]
+[[foundations-moc]]
 
 ---
 
@@ -21,7 +21,7 @@ Learn the fundamentals that everything else builds on.
 
 Master querying and transforming data with SQL, Python, and tools.
 
-[[Query-MOC]]
+[[query-moc]]
 
 ---
 
@@ -29,7 +29,7 @@ Master querying and transforming data with SQL, Python, and tools.
 
 Understand how data is stored, indexed, and optimized.
 
-[[Storage-MOC]]
+[[storage-moc]]
 
 ---
 
@@ -37,7 +37,7 @@ Understand how data is stored, indexed, and optimized.
 
 Learn data ingestion, orchestration, and architectural patterns.
 
-[[Movement-MOC]]
+[[movement-moc]]
 
 ---
 
@@ -45,7 +45,7 @@ Learn data ingestion, orchestration, and architectural patterns.
 
 Monitor systems and visualize insights.
 
-[[Monitoring-MOC]]
+[[monitoring-moc]]
 
 ---
 
@@ -53,7 +53,7 @@ Monitor systems and visualize insights.
 
 Streaming and batch data ingestion.
 
-[[Ingestion-MOC]]
+[[ingestion-moc]]
 
 ---
 
@@ -61,7 +61,7 @@ Streaming and batch data ingestion.
 
 Workflow orchestration and scheduling.
 
-[[Orchestration-MOC]]
+[[orchestration-moc]]
 
 ---
 

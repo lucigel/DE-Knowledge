@@ -1,19 +1,19 @@
-# Workflow — Compare And Merge Existing Notes
+# Workflow  Compare And Merge Existing Notes
 
-Khi user cung cấp:
+Khi user cung cp:
 
-- một note cũ (old version)
-- một note mới (new version)
+- mt note c (old version)
+- mt note mi (new version)
 
-thì luôn xem note mới là canonical base (nguồn gốc chính).
+th lun xem note mi l canonical base (ngun gc chnh).
 
-Mục tiêu không phải thay thế note mới bằng note cũ.
+Mc tiu khng phi thay th note mi bng note c.
 
-Mục tiêu là:
+Mc tiu l:
 
-1. So sánh old note và new note.
+1. So snh old note v new note.
 
-2. Xác định nội dung có trong old note nhưng thiếu trong new note:
+2. Xc nh ni dung c trong old note nhng thiu trong new note:
 - missing concepts
 - missing explanations
 - missing examples
@@ -21,9 +21,9 @@ Mục tiêu là:
 - missing links
 - missing quiz items
 
-3. Merge các phần thiếu đó vào note mới.
+3. Merge cc phn thiu  vo note mi.
 
-4. Đồng thời chỉnh sửa nội dung note mới nếu note cũ có giải thích tốt hơn, chính xác hơn hoặc sâu hơn.
+4. ng thi chnh sa ni dung note mi nu note c c gii thch tt hn, chnh xc hn hoc su hn.
 
 ---
 
@@ -103,9 +103,9 @@ When conflicts exist prioritize:
 
 When user says:
 
-- compare hai note này
-- merge bản cũ vào bản mới
-- sửa bản mới dựa trên bản cũ
+- compare hai note ny
+- merge bn c vo bn mi
+- sa bn mi da trn bn c
 - reconcile these notes
 
 activate this workflow.

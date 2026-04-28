@@ -1,18 +1,18 @@
-Trong Databricks, **Database** và **Schema** là hai tên gọi cho cùng một thứ — dùng lẫn nhau hoàn toàn được. Đây là di sản từ Hive, nơi `CREATE DATABASE` và `CREATE SCHEMA` cho ra cùng một kết quả.
+Trong Databricks, **Database** v **Schema** l hai tn gi cho cng mt th  dng ln nhau hon ton c. y l di sn t Hive, ni `CREATE DATABASE` v `CREATE SCHEMA` cho ra cng mt kt qu.
 ```sql
--- Hai câu này hoàn toàn như nhau
+-- Hai cu ny hon ton nh nhau
 CREATE DATABASE finance_bronze;
 CREATE SCHEMA finance_bronze;
 ```
-Khi dùng Unity Catalg, schema  luôn nằm bên trong một catalog 
+Khi dng Unity Catalg, schema  lun nm bn trong mt catalog 
 ```sql
 CREATE SCHEMA finance.bronze;
---             ───────  ──────
---             catalog  schema mới
+--               
+--             catalog  schema mi
 ```
 ## HOW TO CREATE TABLE
 
-**CÁCH 1 -- CREATE TABLE trống, định nghĩa schema trước, dùng khi biêt trước cấu trúc dữ liệu và muốn enforce schema từ đầu** 
+**CCH 1 -- CREATE TABLE trng, nh ngha schema trc, dng khi bit trc cu trc d liu v mun enforce schema t u** 
 
 ```sql
 CREATE TABLE finance.bronze.transactions (
@@ -23,11 +23,11 @@ CREATE TABLE finance.bronze.transactions (
   created_at      TIMESTAMP
 )
 USING DELTA;
--- USING DELTA là default trong Databricks, có thể bỏ qua
--- nhưng nên viết rõ để đọc code dễ hiểu hơn
+-- USING DELTA l default trong Databricks, c th b qua
+-- nhng nn vit r  c code d hiu hn
 ```
-**CÁCH 2 -- CREATE TABLE AS SELECT (CTAS)**
-Dùng khi muốn tạo bảng mới từ kết quả của một query. Schema được tự động suy ra từ dữ liệu 
+**CCH 2 -- CREATE TABLE AS SELECT (CTAS)**
+Dng khi mun to bng mi t kt qu ca mt query. Schema c t ng suy ra t d liu 
 ```sql 
 CREATE TABLE finance.gold.high_value_customers
 AS
@@ -39,11 +39,11 @@ FROM finance.silver.transactions
 WHERE status = 'completed'
 GROUP BY customer_id
 HAVING SUM(amount) > 10000;
--- Bảng mới được tạo và data được insert ngay trong 1 lệnh
--- Schema tự suy ra: customer_id BIGINT, total_spent DOUBLE, ...
+-- Bng mi c to v data c insert ngay trong 1 lnh
+-- Schema t suy ra: customer_id BIGINT, total_spent DOUBLE, ...
 ```
-**CÁCH 3 -- CREATE OR REPLACE TABLE** 
-Dùng khi muốn tạo bảng từ đầu nếu đã tồn tại -- thay thể cả schema lẫn data. Hay dùng trong môi trường dev/staging khi chạy lại script nhiều lần 
+**CCH 3 -- CREATE OR REPLACE TABLE** 
+Dng khi mun to bng t u nu  tn ti -- thay th c schema ln data. Hay dng trong mi trng dev/staging khi chy li script nhiu ln 
 ```sql 
 CREATE OR REPLACE TABLE finance.gold.monthly_summary
 AS
@@ -52,13 +52,13 @@ SELECT
   SUM(amount)                     AS total_revenue
 FROM finance.silver.transactions
 GROUP BY 1;
--- Nếu bảng monthly_summary đã tồn tại → xóa và tạo lại
--- Nếu chưa tồn tại → tạo mới bình thường
+-- Nu bng monthly_summary  tn ti  xa v to li
+-- Nu cha tn ti  to mi bnh thng
 ```
-*không giống với **DROP TABLE** rồi **CREATE TABLE** : **CREATE OR REPLACE** giữu nguyên permissions được GRANT trên bảng cũ, không mất quyền truy cập* 
-## Views - 3 loại và khi nào dùng 
-View không lưu data -- chỉ lưu câu query. Mỗi lần SELECT vào view, Databricks chạy lại query đó 
-**Regular View -- tồn tại lâu dài, dùng chung được** 
+*khng ging vi **DROP TABLE** ri **CREATE TABLE** : **CREATE OR REPLACE** giu nguyn permissions c GRANT trn bng c, khng mt quyn truy cp* 
+## Views - 3 loi v khi no dng 
+View khng lu data -- ch lu cu query. Mi ln SELECT vo view, Databricks chy li query  
+**Regular View -- tn ti lu di, dng chung c** 
 ```sql 
 CREATE VIEW finance.gold.vw_active_customers
 AS
@@ -67,28 +67,28 @@ FROM finance.silver.customers
 WHERE is_active = true
   AND last_login > CURRENT_DATE - INTERVAL 90 DAYS;
 
--- Dùng như bảng thường
+-- Dng nh bng thng
 SELECT * FROM finance.gold.vw_active_customers;
 ```
-Temporary View -- chỉ sống trong session hiện tại, tự mất khi đóng notebook 
+Temporary View -- ch sng trong session hin ti, t mt khi ng notebook 
 ```sql 
 CREATE TEMP VIEW tmp_large_orders
 AS
 SELECT * FROM finance.silver.transactions
 WHERE amount > 5000;
 
--- Không có catalog.schema prefix vì không được persist
+-- Khng c catalog.schema prefix v khng c persist
 SELECT COUNT(*) FROM tmp_large_orders;
 ```
-Global Temporary View -- sống trong toàn bộ Spark session, dùng được giữa các notebook trong cùng cluster, nhưng mất khi cluster restart 
+Global Temporary View -- sng trong ton b Spark session, dng c gia cc notebook trong cng cluster, nhng mt khi cluster restart 
 ```sql 
 CREATE GLOBAL TEMP VIEW global_tmp_summary
 AS SELECT ...;
 
--- Phải dùng prefix đặc biệt khi query
+-- Phi dng prefix c bit khi query
 SELECT * FROM global_temp.global_tmp_summary;
---             ───────────
---             prefix bắt buộc
+--             
+--             prefix bt buc
 ```
 
 <svg width="680" height="260" viewBox="0 0 680 260" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif">
@@ -98,7 +98,7 @@ SELECT * FROM global_temp.global_tmp_summary;
 
   <!-- Header row -->
   <rect x="40" y="30" width="140" height="36" rx="4" fill="#f1efe8" stroke="#888780" stroke-width="0.5"/>
-  <text x="110" y="48" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#2c2c2a">Loại View</text>
+  <text x="110" y="48" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#2c2c2a">Loi View</text>
 
   <rect x="192" y="30" width="140" height="36" rx="4" fill="#f1efe8" stroke="#888780" stroke-width="0.5"/>
   <text x="262" y="48" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#2c2c2a">Lifetime</text>
@@ -107,7 +107,7 @@ SELECT * FROM global_temp.global_tmp_summary;
   <text x="414" y="48" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#2c2c2a">Scope</text>
 
   <rect x="496" y="30" width="154" height="36" rx="4" fill="#f1efe8" stroke="#888780" stroke-width="0.5"/>
-  <text x="573" y="48" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#2c2c2a">Prefix khi dùng</text>
+  <text x="573" y="48" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#2c2c2a">Prefix khi dng</text>
 
   <!-- Row 1: Regular View (Teal) -->
   <rect x="40" y="78" width="140" height="48" rx="4" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/>
@@ -115,10 +115,10 @@ SELECT * FROM global_temp.global_tmp_summary;
   <text x="110" y="114" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#0F6E56">CREATE VIEW</text>
 
   <rect x="192" y="78" width="140" height="48" rx="4" fill="#f1efe8" stroke="#b4b2a9" stroke-width="0.5"/>
-  <text x="262" y="102" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#5f5e5a">Vĩnh viễn</text>
+  <text x="262" y="102" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#5f5e5a">Vnh vin</text>
 
   <rect x="344" y="78" width="140" height="48" rx="4" fill="#f1efe8" stroke="#b4b2a9" stroke-width="0.5"/>
-  <text x="414" y="102" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#5f5e5a">Mọi session / user</text>
+  <text x="414" y="102" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#5f5e5a">Mi session / user</text>
 
   <rect x="496" y="78" width="154" height="48" rx="4" fill="#f1efe8" stroke="#b4b2a9" stroke-width="0.5"/>
   <text x="573" y="102" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#5f5e5a">catalog.schema.view</text>
@@ -129,13 +129,13 @@ SELECT * FROM global_temp.global_tmp_summary;
   <text x="110" y="174" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#854F0B">CREATE TEMP VIEW</text>
 
   <rect x="192" y="138" width="140" height="48" rx="4" fill="#f1efe8" stroke="#b4b2a9" stroke-width="0.5"/>
-  <text x="262" y="162" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#5f5e5a">Hết khi đóng session</text>
+  <text x="262" y="162" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#5f5e5a">Ht khi ng session</text>
 
   <rect x="344" y="138" width="140" height="48" rx="4" fill="#f1efe8" stroke="#b4b2a9" stroke-width="0.5"/>
-  <text x="414" y="162" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#5f5e5a">Session hiện tại</text>
+  <text x="414" y="162" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#5f5e5a">Session hin ti</text>
 
   <rect x="496" y="138" width="154" height="48" rx="4" fill="#f1efe8" stroke="#b4b2a9" stroke-width="0.5"/>
-  <text x="573" y="162" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#5f5e5a">tên view trực tiếp</text>
+  <text x="573" y="162" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#5f5e5a">tn view trc tip</text>
 
   <!-- Row 3: Global Temp View (Coral) -->
   <rect x="40" y="198" width="140" height="48" rx="4" fill="#FAECE7" stroke="#993C1D" stroke-width="0.5"/>
@@ -143,48 +143,48 @@ SELECT * FROM global_temp.global_tmp_summary;
   <text x="110" y="231" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#993C1D">CREATE GLOBAL TEMP</text>
 
   <rect x="192" y="198" width="140" height="48" rx="4" fill="#f1efe8" stroke="#b4b2a9" stroke-width="0.5"/>
-  <text x="262" y="222" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#5f5e5a">Hết khi cluster tắt</text>
+  <text x="262" y="222" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#5f5e5a">Ht khi cluster tt</text>
 
   <rect x="344" y="198" width="140" height="48" rx="4" fill="#f1efe8" stroke="#b4b2a9" stroke-width="0.5"/>
-  <text x="414" y="222" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#5f5e5a">Cả cluster</text>
+  <text x="414" y="222" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#5f5e5a">C cluster</text>
 
   <rect x="496" y="198" width="154" height="48" rx="4" fill="#f1efe8" stroke="#b4b2a9" stroke-width="0.5"/>
   <text x="573" y="222" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#5f5e5a">global_temp.view</text>
 
 </svg>
 
-## DROP TABLE và DROP SCHEMA -- cẩn thận với managed vs external 
+## DROP TABLE v DROP SCHEMA -- cn thn vi managed vs external 
 ```sql 
--- Managed table: DROP xóa cả metadata lẫn data vật lý
+-- Managed table: DROP xa c metadata ln data vt l
 DROP TABLE finance.bronze.transactions;
--- → File Parquet trên storage bị xóa hoàn toàn, không khôi phục được
+--  File Parquet trn storage b xa hon ton, khng khi phc c
 
--- External table: DROP chỉ xóa metadata trong Unity Catalog
+-- External table: DROP ch xa metadata trong Unity Catalog
 DROP TABLE finance.bronze.transactions_ext;
--- → Metadata bị xóa khỏi catalog
--- → File trên s3://my-bucket/transactions/ VẪN CÒN NGUYÊN
+--  Metadata b xa khi catalog
+--  File trn s3://my-bucket/transactions/ VN CN NGUYN
 ```
-Tương tự với DROP SCHEMA -- nếu schema có bảng bên trong: 
+Tng t vi DROP SCHEMA -- nu schema c bng bn trong: 
 ```sql
--- Sẽ báo lỗi nếu schema còn chứa tables
+-- S bo li nu schema cn cha tables
 DROP SCHEMA finance.bronze;
 -- Error: Schema is not empty
 
--- Phải dùng CASCADE để xóa schema cùng tất cả objects bên trong
+-- Phi dng CASCADE  xa schema cng tt c objects bn trong
 DROP SCHEMA finance.bronze CASCADE;
--- Cực kỳ nguy hiểm với managed tables — xóa hết data luôn
+-- Cc k nguy him vi managed tables  xa ht data lun
 ```
-DESCRIBE -- xem thông tin của bảng 
+DESCRIBE -- xem thng tin ca bng 
 ```sql 
--- Xem schema (tên cột, kiểu dữ liệu)
+-- Xem schema (tn ct, kiu d liu)
 DESCRIBE TABLE finance.silver.customers;
 
--- Xem thêm metadata: location, format, partition columns
+-- Xem thm metadata: location, format, partition columns
 DESCRIBE TABLE EXTENDED finance.silver.customers;
--- Output thêm: Type (MANAGED/EXTERNAL), Location, Provider (delta)
+-- Output thm: Type (MANAGED/EXTERNAL), Location, Provider (delta)
 
--- Xem lịch sử thay đổi của Delta table
+-- Xem lch s thay i ca Delta table
 DESCRIBE HISTORY finance.silver.customers;
 -- Output: version, timestamp, operation, operationParameters
--- Đây là nền tảng để hiểu Time Travel ở section sau
+-- y l nn tng  hiu Time Travel  section sau
 ```

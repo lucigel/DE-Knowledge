@@ -1,43 +1,42 @@
-# Advanced Data Engineering: The Cloud Path
+﻿# Advanced Data Engineering: The Cloud Path
 
 > [!CAUTION]
-> Lên Cloud nghĩa là bạn bắt đầu tiêu tiền thật. Hãy luôn kiểm tra "Free Tier" và thiết lập "Billing Alert".
+> Lên cloud đồng nghĩa bắt đầu tối ưu chi phí nghiêm túc: luôn bật billing alerts và theo dõi cost breakdown theo service/tag.
 
-## 1. Kỹ năng cần có của một Cloud DE (Senior Level)
+## 1) Năng lực cốt lõi của Cloud Data Engineer
 
-### Infrastructure as Code (IaC)
-- Thay vì cài đặt bằng tay, bạn dùng **Terraform** hoặc **AWS CDK**.
-- Mục tiêu: "Tái cấu trúc toàn bộ hệ thống chỉ bằng 1 dòng lệnh `terraform apply`".
+### Infrastructure as Code
+- Terraform hoặc AWS CDK để quản lý hạ tầng có thể tái lập
+- Mục tiêu: môi trường được dựng bằng code, không click tay
 
-### Serverless Processing
-- Học cách dùng **AWS Lambda** hoặc **Google Cloud Functions** để xử lý dữ liệu dạng event-driven.
-- Hiểu về **Cold Start** và **Execution Limits**.
+### Serverless data processing
+- Lambda / Cloud Functions cho event-driven workloads
+- Hiểu cold start, timeout, concurrency limits
 
-### Data Warehouse & Lakehouse Cloud-Native
-- **Snowflake** hoặc **Databricks**: Đây là hai gã khổng lồ trên Cloud. 
-- Hiểu cách họ tách biệt giữa **Storage** và **Compute** để tối ưu chi phí.
+### Cloud-native DW/Lakehouse
+- Snowflake / Databricks / BigQuery / Redshift
+- Nắm rõ tách biệt compute và storage để tối ưu cost-performance
 
----
+## 2) Project gợi ý: Global IoT Sensor Analytics
 
-## 2. Dự án đề xuất: "Global IoT Sensor Analytics"
+### Scenario
+100k sensors gửi events liên tục, cần ingest, lưu trữ, query và visualize.
 
-### Scenario:
-Bạn có 100,000 cảm biến nhiệt độ trên toàn cầu gửi dữ liệu về mỗi giây.
+### AWS stack mẫu
+1. IoT Core
+2. Kinesis Data Firehose
+3. S3 + Glue Catalog
+4. Athena hoặc Trino/EMR query layer
+5. QuickSight dashboard
 
-### Cloud Stack (AWS):
-1. **IoT Core:** Nhận dữ liệu từ thiết bị.
-2. **Kinesis Data Firehose:** Đẩy dữ liệu trực tiếp từ stream vào S3.
-3. **AWS Glue:** Tự động phát hiện Schema (Crawler) và catalog dữ liệu vào Iceberg.
-4. **Athena:** Cho phép phòng ban phân tích truy vấn trực tiếp bằng SQL trên S3.
-5. **QuickSight:** Vẽ Dashboard báo cáo.
+## 3) Câu hỏi phỏng vấn cloud thường gặp
 
----
-
-## 3. Lời khuyên để có Job Cloud DE
-Nhà tuyển dụng sẽ hỏi bạn về:
-- **Partitioning & Sharding:** Làm sao để query không bị chậm trên Cloud?
-- **IAM Roles:** Làm sao để bảo mật dữ liệu trên S3?
-- **Cost Management:** Em đã làm gì để giảm hóa đơn AWS từ $1000 xuống $200?
+- Partitioning/sharding trên cloud để giảm scan cost
+- IAM roles và security boundaries cho data access
+- Cost management: giảm bill mà vẫn giữ SLA
 
 > [!TIP]
-> Hãy thi một chứng chỉ Cloud (như **AWS Certified Data Engineer - Associate**) để "đóng dấu" năng lực của mình trên thị trường quốc tế.
+> Có chứng chỉ cloud là điểm cộng, nhưng project thực chiến + giải thích trade-offs vẫn quan trọng hơn.
+
+---
+**Tags:** #data-engineering #cloud #career #architecture #intermediate

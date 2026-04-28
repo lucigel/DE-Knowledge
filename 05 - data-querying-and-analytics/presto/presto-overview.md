@@ -1,82 +1,92 @@
-# Presto Overview
+﻿# Presto Overview
 
 ## ❓ Vấn đề Tool này giải quyết
 
-Vào năm 2012, Facebook đối mặt với một vấn đề lớn: họ lưu trữ hàng Petabyte dữ liệu trên Hadoop (HDFS) và dùng Apache Hive để truy vấn. Tuy nhiên, kiến trúc MapReduce của Hive quá chậm chạp cho các nhu cầu phân tích tương tác (interactive analytics). Một Data Analyst chạy một câu query đơn giản có thể phải đợi vài giờ mới có kết quả vì MapReduce liên tục phải đọc/ghi dữ liệu tạm ra đĩa cứng giữa mỗi vòng tính toán.
+Khi dữ liệu nằm trên HDFS, S3, hay nhiều hệ thống khác nhau, Hive kiểu MapReduce quá chậm cho interactive analytics. Analyst không thể chờ vài phút hay vài chục phút chỉ để chạy một câu SQL khám phá dữ liệu.
 
-## ⚙️ Cách hoạt động
+Ngoài ra, nhiều tổ chức còn có dữ liệu rải ở nhiều nơi: data lake, PostgreSQL, MySQL, Kafka, Cassandra. Cần một engine có thể query và thậm chí join dữ liệu từ nhiều nguồn mà không phải copy tất cả về một chỗ trước.
 
-**Presto** (được Facebook tạo ra) giải quyết vấn đề bằng kiến trúc **In-memory MPP (Massively Parallel Processing)**:
-- **In-memory Processing:** Dữ liệu chạy xuyên suốt qua các tác vụ trong RAM (Pipeline execution), không ghi xuống đĩa giữa chừng trừ khi RAM đầy.
-- **Không lưu trữ:** Presto chỉ là một "bộ máy tính toán" (Query Engine), nó KHÔNG LƯU DATA. Nó lấy data từ S3, HDFS, PostgreSQL, Cassandra... thông qua các **Connectors**.
-- **Query Federation:** Khả năng siêu việt nhất của Presto là kết hợp (JOIN) dữ liệu từ nhiều nguồn khác biệt trong cùng một câu lệnh SQL duy nhất.
+## ⚙️ Cách hoạt động (cơ chế cốt lõi)
 
-**Kiến trúc Coordinator + Workers:**
-1. **Coordinator:** Node chủ, nhận câu SQL, phân tích (parse), tối ưu hóa (Cost-Based Optimizer), chia thành các Fragment/Stage và lên lịch cho Worker.
-2. **Workers:** Hàng chục/trăm node thực thi trực tiếp, đọc dữ liệu, tính toán song song, và trao đổi dữ liệu cho nhau qua mạng (Shuffle).
+### 1. Distributed SQL query engine
+
+Presto là một **query engine**, không phải storage engine. Nó không lưu dữ liệu chính, mà đọc dữ liệu từ các nguồn khác thông qua connectors.
+
+### 2. Coordinator và workers
+
+- **Coordinator** nhận SQL, parse, optimize, lập kế hoạch thực thi.
+- **Workers** đọc dữ liệu, tính toán song song và trao đổi intermediate results với nhau.
+
+### 3. In-memory / pipelined execution
+
+Presto nổi tiếng vì xử lý theo kiểu pipeline trong RAM nhiều hơn so với mô hình ghi intermediate results ra disk kiểu MapReduce. Điều này giúp latency thấp hơn cho interactive analytics.
+
+### 4. Query federation
+
+Một điểm rất mạnh của Presto là **query federation**: cùng một câu SQL có thể đọc từ nhiều catalogs khác nhau.
 
 ## 💻 Cú pháp / Code Examples
-
-### Query Federation (JOIN đa nguồn)
-
-Ví dụ: Bạn muốn JOIN bảng tổng số đơn hàng lưu trên S3 (qua Hive Connector) với thông tin email của User nằm trong PostgreSQL.
 
 ```sql
 SELECT
     h.user_id,
-    h.total_orders,    -- Data lấy từ Data Lake (S3)
-    p.email,           -- Data lấy từ OLTP (PostgreSQL)
+    h.total_orders,
+    p.email,
     p.signup_date
--- Cú pháp: catalog_name.schema_name.table_name
-FROM hive.analytics.user_orders h      
+FROM hive.analytics.user_orders h
 JOIN postgresql.public.users p
-    ON h.user_id = p.id
+  ON h.user_id = p.id
 WHERE h.total_orders > 100;
 ```
 
-### Predicate Pushdown
-
-Presto đủ thông minh để "đẩy" điều kiện lọc (WHERE) xuống tận Data Source, giúp giảm thiểu lượng dữ liệu phải kéo qua mạng:
-
 ```sql
-SELECT * FROM hive.analytics.orders WHERE year = 2026 AND month = 4;
--- Mặc dù Presto thực thi query, nhưng Hive Connector sẽ hiểu điều kiện WHERE 
--- và CHỈ quét đúng thư mục partition year=2026/month=4 trên S3.
+SELECT *
+FROM hive.analytics.orders
+WHERE year = 2026 AND month = 4;
 ```
 
 ## ⚠️ Gotchas & Common Mistakes
 
-- **Memory Limit Exceeded:** Do xử lý hoàn toàn trên RAM, nếu bạn chạy các thao tác tốn cực nhiều RAM như `JOIN` hai bảng khổng lồ (Hash Join) hoặc `GROUP BY` quá nhiều distinct values, Presto có thể bị sập (Out Of Memory) hoặc chủ động kill query của bạn. (Spark an toàn hơn trong trường hợp này vì biết nhả dữ liệu ra đĩa).
-- **Cartesian Product (CROSS JOIN):** Quên mệnh đề `ON` khi JOIN sẽ tạo ra tích Đề-các (VD: 1 triệu row X 1 triệu row = 1 ngàn tỷ row), ngay lập tức đánh sập cụm Presto.
-- **Không phải để ETL:** Đừng dùng Presto cho các Job chạy hàng giờ đồng hồ để Transform dữ liệu lớn. Hãy nhường việc đó cho Apache Spark / dbt. Presto dành cho Data Analyst / BI Tool truy vấn nhanh (< vài phút).
+- **Dùng Presto như ETL engine nặng**: Presto hợp cho interactive analytics hơn là pipeline transform dài, nặng và fault-tolerant.
+- **Xem Presto như database lưu trữ**: nó không phải system of record.
+- **JOIN bảng lớn thiếu kiểm soát**: rất dễ đốt RAM hoặc shuffle quá lớn.
+- **Query federation không có nghĩa là miễn phí**: kéo data qua network giữa nhiều hệ thống có thể rất đắt.
+- **Không hiểu data layout bên dưới**: partition, file format và statistics ảnh hưởng mạnh tới tốc độ query.
+
+## 🖼️ Diagram Suggestion
+
+Tìm diagram với keywords:
+- `"presto coordinator worker architecture"`
+- `"presto query federation architecture"`
+- `"presto in memory pipeline execution"`
+- Nguồn gợi ý: Presto docs, Meta engineering blog
 
 ## 🔗 Related Notes
 
-- [[trino-overview]] — Trino là một phiên bản fork mạnh mẽ hơn của Presto, hiện được dùng làm engine lõi cho AWS Athena.
-- [[hiveql]] — Presto sử dụng chung Hive Metastore để đọc cấu trúc bảng trên Data Lake.
-- [[presto-query-optimization]] — Các kỹ năng tuning câu SQL để tránh sập cluster Presto.
+- [[presto-query-optimization]] — tối ưu query để Presto không bị memory pressure và shuffle quá lớn.
+- [[trino-overview]] — Trino là nhánh phát triển khác của hệ Presto, phổ biến hơn trong cloud-native stack.
+- [[hiveql]] — Presto thường query data lake có metadata từ Hive Metastore.
+- [[file-formats]] — Parquet và ORC giúp Presto tận dụng column pruning và predicate pushdown tốt hơn.
 
 ## 🧠 Quiz
 
-**Q1: Sự khác biệt cơ bản nhất trong cách xử lý dữ liệu giữa Hive (MapReduce) và Presto là gì khiến Presto nhanh hơn rất nhiều?**
-
+**Q1: Vì sao Presto thường nhanh hơn Hive MapReduce cho interactive analytics?**
 <details>
 <summary>👁️ Xem đáp án</summary>
+Vì Presto thực thi query theo kiểu distributed in-memory pipeline nhiều hơn, thay vì liên tục ghi intermediate results ra disk giữa các stage như MapReduce.
+</details>
 
-Hive MapReduce phải ghi các kết quả tạm (intermediate results) xuống đĩa cứng (Disk I/O) sau mỗi chặng tính toán. Presto thực hiện Pipeline Execution, giữ dữ liệu và tính toán hoàn toàn trong RAM (In-memory), chỉ truyền dữ liệu trực tiếp từ Operator này sang Operator khác mà không chạm vào đĩa cứng.
+**Q2: Query federation của Presto nghĩa là gì?**
+<details>
+<summary>👁️ Xem đáp án</summary>
+Là khả năng query và thậm chí join dữ liệu từ nhiều nguồn khác nhau trong cùng một câu SQL, thông qua các connectors.
+</details>
 
+**Q3: Vì sao Presto không nên là công cụ chính cho ETL rất nặng?**
+<details>
+<summary>👁️ Xem đáp án</summary>
+Vì Presto tối ưu cho interactive query hơn là các pipeline transform dài, fault-tolerant và write-heavy. Những workload đó thường hợp hơn với Spark hoặc hệ ETL/ELT chuyên dụng.
 </details>
 
 ---
-
-**Q2: Nếu bạn chạy một câu query cực kỳ nặng (ETL mất 5 tiếng) trên Presto và có 1 node bị lỗi giữa chừng, điều gì sẽ xảy ra? So sánh với Apache Spark?**
-
-<details>
-<summary>👁️ Xem đáp án</summary>
-
-Trên Presto (truyền thống), toàn bộ câu query sẽ bị FAIL và bạn phải chạy lại từ đầu. Presto không được thiết kế cho tính chịu lỗi (Fault tolerance) cấp độ stage như Spark. Với Apache Spark, nếu 1 node chết, Spark chỉ tính toán lại đúng phân vùng dữ liệu của node đó (nhờ cơ chế RDD Lineage/Checkpointing).
-
-</details>
-
----
-**Tags:** #data-engineering #querying #presto #sql #analytics #concept #intermediate
+**Tags:** #data-engineering #presto #query-engine #sql #tool #intermediate

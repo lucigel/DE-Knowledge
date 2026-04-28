@@ -1,108 +1,130 @@
----
-tags:
-  - sql
-  - query
-  - performance
-updated: 2026-04-19
-prerequisite:
-  - "[[SQL Fundamentals]]"
-related:
-  - "[[Indexes and Indexing Strategy]]"
-  - "[[Page in DBMS]]"
----
+﻿# Advanced SQL Technique
 
-_(Tài liệu này không chỉ nói qua khái niệm cách dùng mà còn bao gồm cả cách hoạt động chi tiết, thuật toán có trong các kiến thức này)_
+## ❓ Vấn đề
 
-## 1. CTE
+Sau khi nắm `SELECT`, `JOIN`, `GROUP BY`, nhiều bài toán thực tế vẫn chưa giải đẹp bằng SQL cơ bản. Ví dụ:
 
-CTE hay Common Table Expression là một phần tạm của truy vấn SQL, định nghĩa với cú pháp `WITH tên_cte AS (...)` và dùng như 1 bảng tạm. Có 2 loại CTE thường gặp:
+- xếp hạng nhân viên theo phòng ban mà vẫn giữ từng row chi tiết
+- tính rolling average hoặc cumulative sum
+- duyệt cây tổ chức hay hierarchy
+- tách logic query phức tạp thành các bước dễ đọc hơn
 
-- CTE thông thường
-- CTE đệ quy
+Nếu chỉ dùng SQL cơ bản, query thường dài, lặp logic, khó maintain và có thể chậm.
 
-CTE đệ quy gồm 2 phần :
+## 💡 Giải pháp & Tư duy
 
-1. Anchor member — base case
-2. Recursive member — gọi lại chính nó đến khi điều kiện dùng
+Các kỹ thuật SQL nâng cao giúp bạn mô tả bài toán gần hơn với tư duy phân tích thực tế:
+
+- **CTE** để tách query thành các bước rõ ràng
+- **Recursive CTE** để xử lý hierarchy/graph đơn giản
+- **Window Functions** để tính toán trên tập hàng liên quan mà không làm mất chi tiết row
+- **Subquery** để biểu diễn logic lồng nhau khi cần
+
+Tư duy quan trọng là: dùng advanced SQL để làm query **rõ nghĩa hơn**, không phải để phô diễn cú pháp.
+
+## 🔧 Công cụ / Khái niệm ra đời
+
+### 1. CTE
+
+`WITH ... AS (...)` cho phép đặt tên cho một kết quả trung gian. Nó giúp query dễ đọc, dễ debug và ít lặp code hơn.
+
+### 2. Recursive CTE
+
+Dùng cho cây phân cấp như org chart, category tree, dependency chain.
+
+### 3. Window Functions
+
+Cho phép tính aggregate trên một tập hàng liên quan nhưng vẫn giữ nguyên từng row gốc. Đây là điểm khác rất lớn so với `GROUP BY`.
+
+### 4. Subquery
+
+Subquery có thể rất hữu ích, nhưng correlated subquery thường đắt nếu engine phải chạy lặp lại theo từng row outer query.
+
+## 📌 Key Concepts
+
+- **Window Function != GROUP BY**: window giữ nguyên số dòng, còn `GROUP BY` thường làm giảm số dòng.
+- **CTE tốt cho readability**, nhưng không phải lúc nào cũng miễn phí về hiệu năng trên mọi engine.
+- **Recursive CTE** nên có điều kiện dừng rõ ràng để tránh vòng lặp logic.
+- **Correlated Subquery** cần cẩn thận vì có thể làm query thành dạng nested evaluation rất nặng.
+- **Advanced SQL thường là cầu nối** giữa SQL cơ bản và các engine mạnh hơn như dbt, Spark SQL, Trino, Flink SQL.
+
+## 💻 Code Example
 
 ```sql
-WITH RECURSIVE org_chart(id, name, manager_id) AS (
-    SELECT id, name, manager_id FROM employees WHERE manager_id IS NULL
+-- Window function: rank within each department
+SELECT
+    employee_id,
+    department_id,
+    salary,
+    RANK() OVER (
+        PARTITION BY department_id
+        ORDER BY salary DESC
+    ) AS rank_in_dept
+FROM employees;
+```
+
+```sql
+-- Rolling 7-day revenue
+SELECT
+    order_date,
+    revenue,
+    SUM(revenue) OVER (
+        ORDER BY order_date
+        ROWS BETWEEN 6 PRECEDING AND CURRENT ROW
+    ) AS rolling_7_day_revenue
+FROM daily_sales;
+```
+
+```sql
+-- Recursive CTE for organization chart
+WITH RECURSIVE org_chart AS (
+    SELECT id, name, manager_id, 1 AS level
+    FROM employees
+    WHERE manager_id IS NULL
+
     UNION ALL
-    SELECT e.id, e.name, e.manager_id
+
+    SELECT e.id, e.name, e.manager_id, o.level + 1
     FROM employees e
     JOIN org_chart o ON e.manager_id = o.id
 )
 SELECT * FROM org_chart;
 ```
 
-Cơ chế đệ quy này giống trong các thuật toán DFS/BFS trong cây → engine sẽ chạy vòng lặp để xử lý từng lớp kết quả
+## 🖼️ Diagram Suggestion
 
-## 2. Window Function
+Tìm diagram về chủ đề này với keywords:
+- `"sql window function partition by order by diagram"`
+- `"recursive cte hierarchy traversal"`
+- `"group by vs window function comparison"`
+- Nguồn gợi ý: PostgreSQL docs, Mode SQL tutorials
 
-window function cho phép thực hiện các phép tính như SUM, AVG, RANK,… trên các nhóm dòng có liên quan, nhưng không làm giảm số dòng nhu GROUP BY
+## 🔗 Related Notes
 
-```sql
-<function>() OVER (
-    PARTITION BY ... 
-    ORDER BY ...
-    ROWS BETWEEN ...
-)
-```
+- [[sql-fundamentals]] — nền tảng execution model trước khi học kỹ thuật nâng cao.
+- [[indexes-and-indexing-strategy]] — correlated subquery và sort/window thường chịu ảnh hưởng mạnh từ index.
+- [[dbt-overview]] — dbt model SQL thường tận dụng CTE và window functions rất nhiều.
+- [[trino-overview]] — các distributed SQL engines vẫn dựa trên các pattern SQL này.
 
-Ví dụ
+## 🧠 Quiz
 
-```sql
-SELECT 
-    employee_id,
-    department_id,
-    salary,
-    RANK() OVER (PARTITION BY department_id ORDER BY salary DESC) AS rank_in_dept
-FROM employees;
-```
+**Q1: Vì sao window function khác `GROUP BY` về mặt kết quả trả về?**
+<details>
+<summary>👁️ Xem đáp án</summary>
+Window function giữ nguyên từng row gốc và gắn thêm giá trị tính toán vào mỗi row. `GROUP BY` gom nhiều rows thành một nhóm và thường làm giảm số dòng trả về.
+</details>
 
-- PARTITION BY : chia nhóm (như trong GROUP BY)
-- ORDER BY: xác định thứ tự nhóm
-- ROWS BETWEEN: xác định khung cửa sổ (frame)
+**Q2: Khi nào recursive CTE hữu ích?**
+<details>
+<summary>👁️ Xem đáp án</summary>
+Khi dữ liệu có cấu trúc phân cấp như cây phòng ban, category tree, dependency chain hoặc graph đơn giản có thể mô tả bằng truy hồi.
+</details>
 
-## 3. Sub-query
-
-Có 3 loại subquery thường gặp:
-
-- Scalar Subquery: trả về 1 giá trị duy nhất → dùng trong SELECT HOẶC WHERE
-- Correlated Subquery: phụ thuộc vào row bên ngoài → chạy lại mỗi dòng
-- Inline View (Derived Table): subquery trong FROM
-
-Ví dụ — Crrelated Subquery
-
-```sql
-SELECT e.name
-FROM employees e
-WHERE salary > (
-    SELECT AVG(salary)
-    FROM employees e2
-    WHERE e2.department_id = e.department_id
-);
-```
+**Q3: Vì sao correlated subquery thường bị xem là nguy hiểm về hiệu năng?**
+<details>
+<summary>👁️ Xem đáp án</summary>
+Vì outer query có thể khiến subquery bị evaluate lặp lại nhiều lần, làm chi phí tăng rất mạnh nếu engine không rewrite hoặc optimize tốt.
+</details>
 
 ---
-
-## 4. Câu hỏi ôn tập
-
-1. CTE đệ quy (Recursive CTE) hoạt động như thế nào? Liên hệ với thuật toán DFS/BFS ra sao?
-2. Window Function khác GROUP BY ở điểm nào cơ bản?
-3. Cho ví dụ về **ROWS BETWEEN** trong Window Function và giải thích kết quả.
-4. Correlated Subquery chạy lại mỗi dòng. Tại sao điều này ảnh hưởng hiệu năng? Có cách nào tối ưu không? (Gợi ý: [[Indexes and Indexing Strategy|Index]] trên cột JOIN)
-5. Khi nào nên dùng CTE thay vì Subquery? Khi nào nên dùng Subquery?
-
----
-
-## 5. Related Topics
-
-Prerequisite:
-- [[SQL Fundamentals]] — Cần nắm vững SQL cơ bản trước khi học Advanced techniques
-
-Liên quan:
-- [[Indexes and Indexing Strategy]] — Index ảnh hưởng trực tiếp đến hiệu năng của CTE, Window Function, và Sub-query. Ví dụ: Correlated Subquery cần index trên cột JOIN để không bị full table scan
-- [[Page in DBMS]] — Hiểu Page giúp hiểu tại sao query phức tạp có thể chậm: mỗi lần đọc dữ liệu = đọc page từ disk
-- [[B-Tree & Hash Table Data Structure]] — CTE đệ quy liên hệ với các thuật toán duyệt cây (DFS/BFS)
+**Tags:** #data-engineering #sql #advanced-sql #concept #intermediate

@@ -1,175 +1,140 @@
----
-tags:
-  - tool
-  - cdc
-  - streaming
-  - debezium
-updated: 2026-04-19
-prerequisite:
-  - "[[Data Change Management]]"
-related:
-  - "[[Overview Kafka]]"
-  - "[[Table Format]]"
-  - "[[File Format]]"
-  - "[[Indexes and Indexing Strategy]]"
----
+﻿# Debezium — CDC Platform
 
-## Prerequisite
-- [[Data Change Management]] — Cần hiểu khái niệm CDC, SCD, và log-based CDC trước khi học cơ chế cụ thể của Debezium
+## ❓ Vấn đề Tool này giải quyết
 
----
+CDC ở mức khái niệm là một chuyện, nhưng triển khai nó trong production lại là chuyện khác. Polling bằng `updated_at` dễ bỏ sót delete, trigger làm tăng load lên database, còn việc tự viết tool đọc transaction log là cực kỳ phức tạp và rủi ro.
 
-## 1. Tại sao Debezium ra đời?
+Cần một nền tảng có thể đọc transaction log chuẩn hóa, phát change events đáng tin cậy, và tích hợp tốt với streaming ecosystem.
 
-Trước Debezium, có hai cách phổ biến để đồng bộ dữ liệu từ database sang hệ thống khác:
+## ⚙️ Cách hoạt động (cơ chế cốt lõi)
 
-**Polling (High-watermark):** Job chạy định kỳ, query `SELECT * FROM orders WHERE updated_at > last_sync_time`. Vấn đề: độ trễ cao (batch interval = độ trễ tối thiểu), dễ bỏ sót thay đổi nếu cột `updated_at` không được cập nhật đúng, và không bắt được `DELETE`.
+Debezium là nền tảng **log-based CDC** thường chạy cùng Kafka Connect.
 
-**Trigger-based:** Gắn trigger vào bảng, mỗi lần INSERT/UPDATE/DELETE thì ghi vào bảng log trung gian. Vấn đề: trigger tăng load trực tiếp lên production database — mỗi ghi dữ liệu phải chạy thêm trigger, chậm hệ thống, khó maintain.
+### 1. Đọc transaction log
 
-Debezium giải quyết cả hai vấn đề bằng cách đọc **transaction log** — thứ database đã viết sẵn cho mục đích crash recovery. Debezium không động vào bảng dữ liệu, không thêm trigger, không tăng load. Nó chỉ đọc log và phát lại các thay đổi như một subscriber.
+Debezium không query từng bảng để tìm thay đổi. Nó đọc trực tiếp transaction log của database:
 
----
+- MySQL binlog
+- PostgreSQL WAL
+- SQL Server transaction log
+- Oracle redo logs
 
-## 2. Transaction Log là gì và tại sao có thể đọc được?
+Nhờ đó nó bắt được insert, update, delete theo đúng thứ tự commit.
 
-Mọi database hiện đại đều viết **Write-Ahead Log (WAL)** hoặc **transaction log** trước khi thực sự thay đổi data — đây là cơ chế đảm bảo durability trong ACID. Nếu database crash, nó dùng log này để phục hồi.
+### 2. Chạy như connector trong Kafka Connect
 
-Mỗi loại database có tên riêng cho log này:
-- **MySQL/MariaDB:** Binary Log (binlog)
-- **PostgreSQL:** Write-Ahead Log (WAL)
-- **SQL Server:** Transaction Log
-- **Oracle:** Redo Log
+Debezium connector thường không chạy standalone. Nó chạy trong Kafka Connect ecosystem, giúp:
 
-Log này ghi đầy đủ mọi thay đổi: INSERT row nào, UPDATE column nào từ giá trị gì sang giá trị gì, DELETE row nào — theo đúng thứ tự thực hiện. Đây chính xác là thông tin mà một CDC tool cần.
+- scale bằng workers
+- lưu offsets bền vững
+- restart/resume dễ hơn
+- tích hợp sink/source connectors downstream
 
-Debezium đăng ký vào log với vai trò **replica** — giống như một MySQL slave, nó nhận log stream từ master. Database không phân biệt Debezium với một replica thực sự.
+### 3. Change events
 
----
+Mỗi thay đổi được phát thành event với các trường quan trọng như:
 
-## 3. Kiến trúc Debezium hoạt động như thế nào?
+- `before`
+- `after`
+- `op`
+- `source`
+- `ts_ms`
 
+Điều này giúp downstream systems biết cần update state ra sao.
+
+### 4. Initial snapshot + streaming
+
+Khi mới connect, Debezium thường cần bootstrap state hiện tại của bảng bằng **snapshot**, sau đó mới chuyển sang đọc stream thay đổi mới từ log position đã ghi nhận.
+
+### 5. Why Debezium matters
+
+Điểm mạnh của Debezium là biến transaction log thành stream events chuẩn hóa, để downstream có thể dùng Kafka, Flink, Spark, lakehouse merge logic hoặc search indexing theo cùng một pattern.
+
+## 💻 Cú pháp / Code Examples
+
+```json
+{
+  "name": "mysql-orders-cdc",
+  "config": {
+    "connector.class": "io.debezium.connector.mysql.MySqlConnector",
+    "database.hostname": "mysql",
+    "database.port": "3306",
+    "database.user": "debezium",
+    "database.password": "dbz",
+    "database.server.id": "184054",
+    "database.server.name": "mysql-prod",
+    "database.include.list": "inventory",
+    "table.include.list": "inventory.orders",
+    "topic.prefix": "mysql-prod"
+  }
+}
 ```
-Database (MySQL/PG/...)
-    ↓  transaction log (binlog / WAL / ...)
-Debezium Connector  ←→  Kafka Connect Worker
-    ↓  change events (JSON/Avro)
-Kafka Topic  (một topic per table)
-    ↓
-Consumers (Spark, Flink, Sink Connectors, microservices...)
-    ↓
-Destination (Data Lake, Elasticsearch, another DB, ...)
-```
-
-**Debezium Connector** là Kafka Connect plugin. Nó chạy bên trong Kafka Connect worker, không phải standalone server. Điều này có nghĩa:
-- Scaling được quản lý bởi Kafka Connect (thêm worker = tăng throughput)
-- Offset (vị trí đọc trong log) được lưu trong Kafka — restart không mất vị trí
-- Fault tolerance tự động — nếu connector crash, worker khác sẽ pick up từ offset đã lưu
-
-Mỗi bảng được map sang một **Kafka topic** có format `<serverName>.<database>.<table>`, ví dụ: `mysql-prod.inventory.orders`.
-
----
-
-## 4. Cấu trúc một Change Event
-
-Khi Debezium đọc một thay đổi từ log, nó phát ra JSON event với cấu trúc:
 
 ```json
 {
   "before": {
     "id": 1001,
-    "status": "pending",
-    "amount": 150.00
+    "status": "pending"
   },
   "after": {
     "id": 1001,
-    "status": "shipped",
-    "amount": 150.00
-  },
-  "source": {
-    "db": "inventory",
-    "table": "orders",
-    "ts_ms": 1713520000000,
-    "pos": 1234567
+    "status": "shipped"
   },
   "op": "u",
+  "source": {
+    "db": "inventory",
+    "table": "orders"
+  },
   "ts_ms": 1713520001000
 }
 ```
 
-**Trường `op`** là quan trọng nhất:
-- `c` (create) — INSERT mới
-- `u` (update) — UPDATE
-- `d` (delete) — DELETE. `after` sẽ là `null`, chỉ có `before`
-- `r` (read) — snapshot (xem mục 5)
-
-**Trường `before`/`after`** chứa trạng thái trước và sau của row. Consumer dùng hai trường này để biết cần làm gì với destination.
-
-**Trường `source.pos`** là offset trong transaction log — dùng để resume từ đúng vị trí sau khi restart.
-
----
-
-## 5. Initial Snapshot — Bắt đầu từ đâu?
-
-Khi connector lần đầu kết nối, database đã có sẵn dữ liệu cũ. Debezium xử lý bằng **snapshot**:
-
-1. Debezium acquire `GLOBAL READ LOCK` hoặc dùng consistent read để lấy snapshot nhất quán
-2. Đọc toàn bộ dữ liệu hiện tại trong các bảng được configure
-3. Phát ra event với `op: r` (read) cho từng row
-4. Ghi lại vị trí log tại thời điểm snapshot
-5. Sau khi snapshot xong, chuyển sang streaming mode — đọc log từ vị trí đã ghi
-
-Nhờ đó, consumer nhận được: toàn bộ trạng thái ban đầu (snapshot) + mọi thay đổi tiếp theo (streaming) — không bỏ sót thay đổi nào trong khoảng giữa.
-
----
-
-## 6. Exactly-Once và Ordering Guarantee
-
-**Kafka delivery:** Debezium chỉ đảm bảo **at-least-once** — trong trường hợp connector restart, có thể phát lại một số event trùng lặp. Consumer phải xử lý idempotent.
-
-**Ordering trong một partition:** Debezium map mỗi bảng sang một topic, và các row cùng bảng được gửi theo đúng thứ tự commit trong database. Nếu consumer cần order per-row, dùng `key` = primary key để Kafka route cùng key vào cùng partition.
-
-**Transactions spanning nhiều bảng:** Debezium phát event từng bảng riêng biệt. Nếu cần atomicity across tables ở consumer side (ví dụ `orders` và `order_items` cập nhật cùng transaction), dùng **Transaction Metadata** — Debezium có thể phát `BEGIN` / `END` events kèm theo `transaction_id` để consumer tự group lại.
-
----
-
-## 7. Ứng dụng thực tế trong Data Engineering
-
-**CDC pipeline vào Data Lakehouse:**
-
-```
-MySQL (production)
-  → Debezium (đọc binlog)
-  → Kafka topic: mysql.inventory.orders
-  → Spark Structured Streaming hoặc Flink
-  → MERGE INTO Delta Lake / Iceberg table
+```text
+Database log -> Debezium connector -> Kafka topic -> Consumers -> Lakehouse/Search/Serving DB
 ```
 
-Consumer đọc event, dựa vào `op`:
-- `c` hoặc `u` → MERGE (upsert theo primary key)
-- `d` → DELETE hoặc soft-delete (đặt `is_deleted = true`)
+## ⚠️ Gotchas & Common Mistakes
 
-**Schema Evolution:** Khi MySQL ALTER TABLE thêm column, Debezium tự detect từ binlog và cập nhật Avro schema trong Schema Registry. Consumer nhận schema mới tự động — không cần restart pipeline.
+- **Không hiểu snapshot behavior**: lần đầu bootstrap có thể rất nặng nếu bảng lớn.
+- **Schema changes không được quản lý kỹ**: downstream consumers dễ vỡ khi source schema đổi.
+- **Delete semantics bị hiểu sai**: delete event cần xử lý rõ ở sink, nếu không downstream state sẽ drift.
+- **Xem Debezium như magic replication tool**: nó chỉ là source CDC layer; merge logic và serving semantics vẫn là trách nhiệm downstream.
+- **Không thiết kế topic/key hợp lý**: ordering và partitioning trong Kafka rất quan trọng cho correctness.
+
+## 🖼️ Diagram Suggestion
+
+Tìm diagram với keywords:
+- `"debezium architecture kafka connect cdc"`
+- `"debezium snapshot and streaming flow"`
+- `"debezium change event structure before after op"`
+- Nguồn gợi ý: Debezium docs, Kafka Connect docs
+
+## 🔗 Related Notes
+
+- [[data-change-management]] — nền tảng khái niệm trước khi đi vào Debezium cụ thể.
+- [[kafka-overview]] — Debezium rất hay dùng Kafka làm event transport layer.
+- [[flink-overview]] — Flink thường tiêu thụ Debezium events cho streaming transforms.
+- [[table-formats]] — CDC events từ Debezium thường được merge vào Delta/Iceberg tables ở downstream.
+
+## 🧠 Quiz
+
+**Q1: Debezium khác polling CDC ở điểm cốt lõi nào?**
+<details>
+<summary>👁️ Xem đáp án</summary>
+Debezium đọc transaction log trực tiếp thay vì query bảng định kỳ. Điều này giúp bắt thay đổi chính xác hơn, giữ ordering tốt hơn và ít gây load lên source tables hơn.
+</details>
+
+**Q2: Vì sao Debezium thường đi cùng Kafka Connect?**
+<details>
+<summary>👁️ Xem đáp án</summary>
+Vì Kafka Connect cung cấp runtime để chạy connectors, quản lý offsets, scaling, restart và tích hợp tốt với toàn bộ streaming ecosystem xung quanh Kafka.
+</details>
+
+**Q3: Snapshot trong Debezium dùng để làm gì?**
+<details>
+<summary>👁️ Xem đáp án</summary>
+Nó dùng để bootstrap trạng thái hiện tại của dữ liệu trước khi hệ thống chuyển sang bắt các thay đổi mới từ transaction log.
+</details>
 
 ---
-
-## Câu hỏi ôn tập
-
-1. Tại sao log-based CDC (Debezium) ít tốn tài nguyên hơn polling-based CDC? Cơ chế nào giúp điều này?
-2. Giải thích 4 giá trị của trường `op` trong Debezium change event. Tại sao cần phân biệt `c` và `r`?
-3. Initial snapshot trong Debezium hoạt động như thế nào? Tại sao cần acquire lock lúc snapshot?
-4. Debezium không đảm bảo exactly-once. Consumer phải thiết kế như thế nào để xử lý duplicate events?
-5. Nếu một MySQL transaction UPDATE cả `orders` và `order_items`, Debezium phát event theo thứ tự nào? Làm thế nào để consumer biết hai event này thuộc cùng transaction?
-
----
-
-## Related Topics
-
-Prerequisite:
-- [[Data Change Management]] — Tổng quan về CDC methods (log-based vs trigger vs polling), SCD Type 1/2, và chiến lược xử lý thay đổi
-
-Liên quan:
-- [[Overview Kafka]] — Debezium chạy trên Kafka Connect, events đi vào Kafka topics — cần hiểu Kafka để vận hành pipeline
-- [[Table Format]] — Events từ Debezium thường được apply vào Delta Lake / Iceberg qua MERGE INTO (upsert)
-- [[File Format]] — Debezium serialize events dưới dạng **Avro** (với Schema Registry) hoặc JSON
-- [[Indexes and Indexing Strategy]] — Bảng đích cần index trên primary key để MERGE/UPSERT hiệu quả
+**Tags:** #data-engineering #debezium #cdc #kafka #tool #intermediate

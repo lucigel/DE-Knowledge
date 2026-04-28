@@ -1,27 +1,27 @@
-Mỗi khi thực hiện bất kỳ thao tác nào trên Delta table - INSERT, UPDATE, DELETE, MERGE - Delta lake không xóa file cũ ngay lập tức. Thay vào đó nó ghi thêm một entry mới vào *transaction log* (`_delta_log/`), đánh số version tăng dần. 
+Mi khi thc hin bt k thao tc no trn Delta table - INSERT, UPDATE, DELETE, MERGE - Delta lake khng xa file c ngay lp tc. Thay vo  n ghi thm mt entry mi vo *transaction log* (`_delta_log/`), nh s version tng dn. 
 ```sql
 _delta_log/ 
-	00000000000000000000.json ← version 0: CREATE TABLE 
-	00000000000000000001.json ← version 1: INSERT 1000 rows     00000000000000000002.json ← version 2: UPDATE 50 rows 
-	00000000000000000003.json ← version 3: DELETE 10 rows 00000000000000000004.json ← version 4: MERGE (300 updates, 700 inserts
+	00000000000000000000.json  version 0: CREATE TABLE 
+	00000000000000000001.json  version 1: INSERT 1000 rows     00000000000000000002.json  version 2: UPDATE 50 rows 
+	00000000000000000003.json  version 3: DELETE 10 rows 00000000000000000004.json  version 4: MERGE (300 updates, 700 inserts
 ```
-vì file dữ liệu cũ vẫn còn, nên có thể quay về bất kỳ version nào 
-## Cách query dữ liệu trong quá khứ 
-Cách 1: Theo version Number 
+v file d liu c vn cn, nn c th quay v bt k version no 
+## Cch query d liu trong qu kh 
+Cch 1: Theo version Number 
 ```sql 
--- Xem dữ liệu tại version 2 (trước khi DELETE)
+-- Xem d liu ti version 2 (trc khi DELETE)
 SELECT * FROM finance.silver.customers VERSION AS OF 2;
 
--- Đếm xem version 1 có bao nhiêu records
+-- m xem version 1 c bao nhiu records
 SELECT COUNT(*) FROM finance.silver.customers VERSION AS OF 1;
 ```
-CÁCH 2: Theo Timestamp 
+CCH 2: Theo Timestamp 
 ```sql 
--- Xem dữ liệu tại một thời điểm cụ thể
+-- Xem d liu ti mt thi im c th
 SELECT * FROM finance.silver.customers
 TIMESTAMP AS OF '2024-01-15 09:00:00';
 
--- Hoặc dùng biểu thức thời gian
+-- Hoc dng biu thc thi gian
 SELECT * FROM finance.silver.customers
 TIMESTAMP AS OF CURRENT_TIMESTAMP - INTERVAL 2 DAYS;
 ```
@@ -37,12 +37,12 @@ df = spark.read.format("delta") \
     .option("timestampAsOf", "2024-01-15") \
     .load("s3://bucket/finance/silver/customers")
 ```
-DESCRIBE HISTORY -- xem toàn bộ lịch sử 
-Trước khi Time Travel, bạn cần biết có những version nào 
+DESCRIBE HISTORY -- xem ton b lch s 
+Trc khi Time Travel, bn cn bit c nhng version no 
 ```sql 
 DESCRIBE HISTORY finance.silver.customers
 ```
-Output trả về một bảng: 
+Output tr v mt bng: 
 
 | version | timestamp        | operation    | operationParameters             |
 | ------- | ---------------- | ------------ | ------------------------------- |
@@ -51,41 +51,41 @@ Output trả về một bảng:
 | 2       | 2024-01-18 14:00 | UPDATE       | predicate: [city='HCM']         |
 | 1       | 2024-01-17 09:00 | WRITE        | mode: Append                    |
 | 0       | 2024-01-15 11:00 | CREATE TABLE |                                 |
-RESTORE - khôi phục bảng về version cũ 
-Time Travel chỉ cho bạn đọc dữ liệu cũ. Nếu muốn khôi phục bảng hiện tại về trạng thái cũ phải dùng RESTORE 
+RESTORE - khi phc bng v version c 
+Time Travel ch cho bn c d liu c. Nu mun khi phc bng hin ti v trng thi c phi dng RESTORE 
 ```sql 
--- Khôi phục về version 2 (trước khi có DELETE nhầm ở version 3)
+-- Khi phc v version 2 (trc khi c DELETE nhm  version 3)
 RESTORE TABLE finance.silver.customers TO VERSION AS OF 2;
 
--- Hoặc khôi phục theo timestamp
+-- Hoc khi phc theo timestamp
 RESTORE TABLE finance.silver.customers TO TIMESTAMP AS OF '2024-01-18 13:59:00';
 ```
 
-Sau khi RESTORE, bảng sẽ có thêm một **version mới** trong transaction log — RESTORE không xóa lịch sử, nó chỉ thêm vào.
+Sau khi RESTORE, bng s c thm mt **version mi** trong transaction log  RESTORE khng xa lch s, n ch thm vo.
 ```sql
-version 5: RESTORE (to version 2)   ← version mới, nhưng data = version 2
+version 5: RESTORE (to version 2)    version mi, nhng data = version 2
 ```
 
 ![[TimeTravel.png]]
 ## VACCUM 
-Time Travel hoạt động được vì file cũ chưa bị xóa. Nhưng nếu chạy lệnh VACCUM, các file cũ hơn ngưỡng retention (threshold time) sẽ bị xóa vĩnh viễn
+Time Travel hot ng c v file c cha b xa. Nhng nu chy lnh VACCUM, cc file c hn ngng retention (threshold time) s b xa vnh vin
 ```sql 
--- VACUUM xóa file cũ hơn 7 ngày (default)
+-- VACUUM xa file c hn 7 ngy (default)
 VACUUM finance.silver.customers;
 
--- Sau lệnh này, không thể Time Travel về version
--- nào có file đã bị VACUUM xóa mất
+-- Sau lnh ny, khng th Time Travel v version
+-- no c file  b VACUUM xa mt
 SELECT * FROM finance.silver.customers VERSION AS OF 1;
--- Error: version 1 không còn files để đọc
+-- Error: version 1 khng cn files  c
 ```
-Mặc định Delta Lake giữ file trong 30 ngày - nhưng VACCUM chỉ giữ 7 ngày nếu không cấu hình gì thêm. Đây là điểm hay bị nhầm 
+Mc nh Delta Lake gi file trong 30 ngy - nhng VACCUM ch gi 7 ngy nu khng cu hnh g thm. y l im hay b nhm 
 ```sql 
--- Tăng retention lên 30 ngày trước khi VACUUM
+-- Tng retention ln 30 ngy trc khi VACUUM
 ALTER TABLE finance.silver.customers
 SET TBLPROPERTIES ('delta.deletedFileRetentionDuration' = 'interval 30 days');
 
 VACUUM finance.silver.customers RETAIN 30 HOURS;
---                                      ──────────
---                             không thể thấp hơn 168 giờ (7 ngày)
---                             trừ khi tắt safety check
+--                                      
+--                             khng th thp hn 168 gi (7 ngy)
+--                             tr khi tt safety check
 ```

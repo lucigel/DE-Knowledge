@@ -1,59 +1,55 @@
-# Capstone Project: Modern Financial Data Platform
+﻿# Capstone Project: Modern Financial Data Platform
 
 > [!IMPORTANT]
-> Đây là dự án thực chiến giúp chuyển đổi từ kiến thức Tutorial sang Production-grade. Mục tiêu là xây dựng một Data Lakehouse hoàn chỉnh.
+> Đây là project chuyển từ "học tool" sang "thiết kế production-like system". Mục tiêu là có một data platform nhỏ nhưng end-to-end và có thể giải thích trade-offs rõ ràng.
 
-## 1. Mục tiêu kỹ thuật (Technical Goals)
-- [ ] **CDC Pipeline:** Triển khai Debezium để bắt sự kiện từ DB nguồn không gây ảnh hưởng performance (Zero-impact ingestion).
-- [ ] **Stream Processing:** Sử dụng Flink SQL hoặc DataStream API để xử lý Windowing và State management.
-- [ ] **Table Format:** Cấu hình Apache Iceberg để quản lý ACID transaction trên S3.
-- [ ] **Optimization:** Tinh chỉnh Presto/Trino để truy vấn dữ liệu hàng tỷ dòng với độ trễ < 2s.
+## 1) Mục tiêu kỹ thuật
+
+- [ ] CDC pipeline bằng Debezium (low-impact ingestion)
+- [ ] Stream processing bằng Flink (window + state)
+- [ ] Storage theo modern table format (Iceberg/Delta)
+- [ ] Query layer bằng Trino/Presto cho analytics
+- [ ] Monitoring và data quality checks cơ bản
+
+## 2) Kiến trúc gợi ý
+
+### Ingestion: Debezium + Kafka
+- Debezium đọc binlog/WAL, đẩy events vào Kafka topics
+- Xử lý schema evolution và replay strategy
+
+### Processing: Flink
+- Deduplication + exactly-once semantics (theo scope thiết kế)
+- Window aggregations cho KPI giao dịch
+
+### Storage: Iceberg/Delta trên object storage
+- ACID snapshots, schema evolution, compaction strategy
+
+### Serving/BI: Trino + Superset
+- Truy vấn ad-hoc và dashboard metrics
+
+## 3) Roadmap triển khai
+
+### Giai đoạn 1: Local infra
+- Dựng Docker Compose (Kafka, Postgres, MinIO, Trino)
+
+### Giai đoạn 2: CDC
+- Tạo source table `transactions`
+- Cấu hình Debezium connector và kiểm tra event flow
+
+### Giai đoạn 3: Processing + Storage
+- Viết Flink job đọc Kafka
+- Sink vào Iceberg/Delta table partitioned
+
+### Giai đoạn 4: Analytics
+- Kết nối Trino catalog
+- Xây dashboard trong Superset
+
+## 4) Câu hỏi phỏng vấn thường gặp từ project này
+
+1. Vì sao chọn CDC thay vì JDBC incremental polling?
+2. Late data xử lý thế nào trong Flink windows?
+3. Iceberg/Delta giải quyết gì mà Hive-style tables không làm tốt?
+4. Làm sao phát hiện và xử lý backpressure trong pipeline?
 
 ---
-
-## 2. Cấu trúc hệ thống (Mechanism Deep-dive)
-
-### 2.1. Tầng Ingestion (Debezium + Kafka)
-- **Cơ chế:** Debezium đọc `binlog` của MySQL/Postgres và đẩy JSON message vào Kafka topic.
-- **Thực tế dự án:** Cần xử lý việc "Schema Evolution" khi database nguồn thay đổi thêm/bớt cột.
-
-### 2.2. Tầng Processing (Apache Flink)
-- **Cơ chế:** Stateful Stream Processing.
-- **Key Task:** 
-    - Deduplication: Đảm bảo không xử lý trùng giao dịch (Exactly-once semantics).
-    - Windowing: Tính tổng giao dịch trong mỗi 5 phút của từng user.
-
-### 2.3. Tầng Storage (Iceberg + MinIO)
-- **Cơ chế:** Snapshot-based storage. 
-- **Key Task:** Cấu hình "Compaction strategy" để gom các file nhỏ lại (tránh vấn đề Small Files Problem trong HDFS/S3).
-
----
-
-## 3. Lộ trình thực hiện (Roadmap)
-
-### Giai đoạn 1: Cơ sở hạ tầng (Docker Compose)
-Dựng các service lên bằng Docker để có môi trường làm việc:
-- Kafka Cluster, Postgres, MinIO, Trino.
-
-### Giai đoạn 2: Data Ingestion & CDC
-- Setup Postgres table `transactions`.
-- Cấu hình Debezium Connector.
-- Kiểm tra message trên Kafka UI.
-
-### Giai đoạn 3: Flink & Iceberg Integration
-- Viết Flink Job đọc từ Kafka.
-- Khởi tạo Iceberg Table với Partitioning theo `event_date`.
-- Sink dữ liệu từ Flink vào Iceberg.
-
-### Giai đoạn 4: Analytics & Visualization
-- Kết nối Trino vào Iceberg Catalog.
-- Viết SQL tối ưu hóa trên Trino.
-- Xây dựng Dashboard trên Superset.
-
----
-
-## 4. Các câu hỏi phỏng vấn sẽ gặp từ Project này
-1. Tại sao em dùng CDC thay vì JDBC Ingestion truyền thống?
-2. Em xử lý "Late Data" (dữ liệu đến muộn) trong Flink như thế nào?
-3. Iceberg giúp giải quyết vấn đề gì mà Hive Table truyền thống không làm được? (Answer: ACID, Schema Evolution, Partition Evolution).
-4. Làm sao để monitor xem Pipeline của em đang bị "backpressure"?
+**Tags:** #data-engineering #project #capstone #cdc #flink #lakehouse #intermediate

@@ -1,34 +1,34 @@
-## ❓ Vấn đề
+﻿# Java for DE — MOC
 
-Trong `programming-languages`, phần Java đang có nhiều note tốt nhưng tản ra, naming/link cũ dễ broken và khó nhìn thành một learning path thống nhất.
+> Track `java-for-de` tập trung vào những phần Java cần nhất cho Data Engineering, đặc biệt khi bạn làm việc với hệ sinh thái JVM như Spark, Flink, Kafka.
 
-## 💡 Giải pháp & Tư duy
+## Learning Flow
 
-Dùng note này như MOC cho toàn bộ Java track: đi từ nền tảng runtime (JVM) -> data structures -> processing -> IO/error handling -> patterns/libraries. Cách này bám đúng luồng làm pipeline thực tế: đọc dữ liệu, chuẩn hóa model, xử lý in-memory, validate lỗi, rồi output.
+```text
+java-for-de-core
+→ java-for-de-data-processing
+→ java-for-de-production-patterns
+```
 
-## 🔧 Công cụ / Khái niệm ra đời
+## Core Notes
 
-Java track cho Data Engineering gồm:
-- JVM fundamentals để hiểu Spark/Flink/Kafka behavior.
-- Core Java APIs (`Collections`, `Stream`, `NIO`) để viết data logic an toàn.
-- Engineering patterns (`Optional`, `Enum`, logging, CSV/JSON libs) để code production-grade.
+- [[java-for-de-core]] — runtime mindset, data types, collections cho in-memory processing.
+- [[java-for-de-data-processing]] — stream transformations, file I/O, exception strategy trong pipeline.
+- [[java-for-de-production-patterns]] — modeling patterns, null safety, logging/libraries cho production.
 
-## 📌 Java Learning Path (MOC)
+## Related Notes
 
-1. [[java-for-data-engineering]] — note tổng quan chuẩn hóa cho Java trong DE.
-2. [[java-architecture-core]] — JVM, strongly typed, build tools.
-3. [[java-data-types-for-de]] — primitives/wrappers, `StringBuilder`, `BigDecimal`.
-4. [[java-collections-framework]] — `List`, `Set`, `Map`, chọn cấu trúc đúng bài toán.
-5. [[java-stream-api]] — pipeline style (`filter/map/grouping/sort/aggregate`).
-6. [[java-file-io]] — đọc ghi file nhỏ/lớn an toàn bộ nhớ.
-7. [[java-exception-handling]] — try-catch, try-with-resources, chống crash pipeline.
-8. [[java-de-patterns-libraries]] — POJO, Optional, Enum, Jackson, Commons CSV, JDBC.
+- [[python-for-de-moc]] — cách phối hợp Python và Java trong DE stack.
+- [[sql-fundamentals]] — tư duy SQL mapping sang stream transformations.
+- [[performance-scalability]] — nền tảng scale và tối ưu performance.
 
-## 🔗 Related Notes
+## 🧠 Quiz
 
-- [[java-python-de]] — góc nhìn hybrid Python + JVM trong DE stack.
-- [[sql-fundamentals]] — tư duy query/aggregation song song với Stream API.
-- [[kafka-internals]] — ví dụ thực tế engine JVM trong ingestion layer.
+**Q1: Vì sao Java track nên đi theo core → processing → production?**
+<details>
+<summary>👁️ Xem đáp án</summary>
+Vì bạn cần nắm runtime/data structures trước, rồi mới tối ưu logic xử lý dữ liệu, và cuối cùng mới harden code cho production với patterns/libraries phù hợp.
+</details>
 
 ---
-**Tags:** #data-engineering #java #foundation #concept #intermediate
+**Tags:** #data-engineering #java #foundation #moc #intermediate

@@ -1,102 +1,51 @@
----
-tags:
-  - zeppelin
-  - notebook
-  - spark
-  - tool
-updated: 2026-04-19
-prerequisite: []
-related:
-  - "[[Overview Flink]]"
-  - "[[HiveQL]]"
-  - "[[SQL Fundamentals]]"
----
+# Apache Zeppelin
 
-## 1. Apache Zeppelin là gì?
+## ❓ Vấn đề Tool này giải quyết
 
-Apache Zeppelin là **web-based notebook** cho phép chạy code interactive — tương tự Jupyter Notebook nhưng tập trung vào Big Data ecosystem (Spark, Flink, Hive, JDBC).
+Khi làm việc với hệ Big Data như Spark, Hive hay Flink, vòng lặp thử nghiệm thường khá nặng: viết code, build, submit job, chờ kết quả. Điều này không phù hợp cho exploratory analysis, notebook-driven debugging, hoặc demo nhanh với dữ liệu lớn.
 
-**Use case chính:**
-- Khám phá data (data exploration) bằng SQL hoặc Python/Scala trên Spark
-- Visualize kết quả query ngay trong notebook
-- Chia sẻ notebook như report với team
-- Chạy HiveQL, SparkSQL, Flink SQL mà không cần viết code Java/Scala đầy đủ
+Cần một giao diện tương tác để query, viết code và xem kết quả ngay trên cluster-oriented engines.
 
----
+## ⚙️ Cách hoạt động (cơ chế cốt lõi)
 
-## 2. Interpreter — Cốt lõi của Zeppelin
+Zeppelin là notebook web-based được thiết kế mạnh cho hệ sinh thái Big Data. Điểm cốt lõi của Zeppelin là **Interpreter**.
 
-Mỗi paragraph (cell) trong Zeppelin chạy qua một **interpreter**. Interpreter là plugin kết nối Zeppelin với backend computation:
+### 1. Interpreter model
 
-```
-%spark        → Apache Spark (Scala)
-%pyspark      → Apache Spark (Python)
-%spark.sql    → Spark SQL
-%flink        → Apache Flink (Scala)
-%flink.pysql  → Flink SQL
-%hive         → HiveQL qua JDBC
-%jdbc         → Bất kỳ database nào có JDBC driver
-%python       → Python thuần
-%sh           → Shell script
-%md           → Markdown
-```
+Mỗi paragraph/cell có thể chạy qua một interpreter khác nhau, ví dụ:
 
-**Cách dùng:**
+- `%spark.sql`
+- `%pyspark`
+- `%hive`
+- `%flink`
+- `%sh`
+
+Nhờ vậy cùng một notebook có thể phối hợp SQL, Spark, shell và các engine khác trong cùng workflow.
+
+### 2. Notebook for cluster-centric analytics
+
+Khác với Jupyter vốn rất mạnh ở Python/data science nói chung, Zeppelin đặc biệt hữu ích khi muốn làm việc gần hơn với Spark/Hive/Flink clusters, đặc biệt trong các môi trường on-prem hoặc Hadoop ecosystem.
+
+### 3. Visualization và forms
+
+Zeppelin có thể render bảng, chart cơ bản và dynamic forms ngay trong notebook, giúp người dùng tạo dashboard nhẹ hoặc tham số hóa query nhanh.
+
+## 💻 Cú pháp / Code Examples
 
 ```sql
--- Paragraph 1: SparkSQL
 %spark.sql
-SELECT category, COUNT(*) as cnt
+SELECT category, COUNT(*) AS cnt
 FROM orders
 GROUP BY category
 ORDER BY cnt DESC;
 ```
 
 ```python
-# Paragraph 2: PySpark
 %pyspark
+
 df = spark.read.parquet("s3://datalake/orders/")
 df.groupBy("status").count().show()
 ```
-
----
-
-## 3. Kết nối Data Sources
-
-**Kết nối Hive Metastore:**
-```
-Interpreter Settings → spark → 
-spark.hadoop.hive.metastore.uris = thrift://hive-metastore:9083
-```
-
-Sau khi config, `%spark.sql` có thể query trực tiếp các Hive tables.
-
-**Kết nối PostgreSQL/MySQL qua JDBC:**
-```
-Interpreter: jdbc
-default.driver = org.postgresql.Driver
-default.url = jdbc:postgresql://host:5432/dbname
-default.user = username
-default.password = password
-```
-
----
-
-## 4. Visualization built-in
-
-Sau khi chạy query trong `%spark.sql` hoặc `%jdbc`, Zeppelin tự động hiển thị kết quả dạng bảng. Click biểu tượng chart để chuyển sang:
-- Bar chart
-- Line chart
-- Pie chart
-- Scatter plot
-
-Không cần matplotlib hay seaborn — visualization đơn giản built-in.
-
----
-
-## 5. Dynamic Forms — Interactive Dashboard
-
-Zeppelin cho phép tạo form để user nhập tham số:
 
 ```sql
 %spark.sql
@@ -107,33 +56,47 @@ WHERE status = '${status=pending,pending|shipped|delivered}'
 LIMIT 100;
 ```
 
-Chạy paragraph này → Zeppelin tự tạo dropdown và input box. Thay đổi giá trị → re-run query. Hữu ích cho self-serve analytics dashboard.
+## ⚠️ Gotchas & Common Mistakes
+
+- **Notebook sống quá lâu**: Spark sessions giữ tài nguyên cluster nếu không quản lý cẩn thận.
+- **Dùng Zeppelin như production orchestrator**: notebook phù hợp cho exploration và interactive work hơn là pipeline production core.
+- **Lẫn lộn với Jupyter**: Jupyter mạnh cho general Python/data science; Zeppelin mạnh hơn trong nhiều Big Data interpreter workflows.
+- **Quá nhiều user đồng thời**: có thể tạo pressure lớn lên shared cluster resources.
+
+## 🖼️ Diagram Suggestion
+
+Tìm diagram với keywords:
+- `"apache zeppelin interpreter architecture"`
+- `"zeppelin spark hive flink notebook workflow"`
+- `"zeppelin dynamic forms notebook"`
+- Nguồn gợi ý: Apache Zeppelin docs
+
+## 🔗 Related Notes
+
+- [[hiveql]] — Zeppelin thường là nơi người dùng chạy và khám phá Hive queries.
+- [[flink-overview]] — Flink SQL và interactive experiments cũng có thể đi qua Zeppelin.
+- [[dbt-overview]] — dbt là transformation framework production-oriented hơn, còn Zeppelin thiên về exploration.
+- [[sql-fundamentals]] — SQL vẫn là nền khi dùng notebook với Spark SQL/HiveQL.
+
+## 🧠 Quiz
+
+**Q1: Interpreter trong Zeppelin là gì?**
+<details>
+<summary>👁️ Xem đáp án</summary>
+Interpreter là thành phần kết nối Zeppelin với engine thực thi cụ thể như Spark, Hive, Flink hoặc shell. Nhờ interpreter, mỗi paragraph biết phải gửi code tới đâu để chạy.
+</details>
+
+**Q2: Khi nào Zeppelin phù hợp hơn Jupyter?**
+<details>
+<summary>👁️ Xem đáp án</summary>
+Khi bạn làm việc chủ yếu với Spark/Hive/Flink clusters và cần notebook tương tác gần với hệ Big Data interpreter ecosystem.
+</details>
+
+**Q3: Vì sao không nên dùng Zeppelin như production pipeline engine chính?**
+<details>
+<summary>👁️ Xem đáp án</summary>
+Vì notebook phù hợp cho khám phá, thử nghiệm và interactive analysis hơn là vận hành pipeline production có tính lặp lại, kiểm soát và orchestration chặt chẽ.
+</details>
 
 ---
-
-## 6. Zeppelin vs Jupyter — Khi nào dùng cái nào?
-
-| | Apache Zeppelin | Jupyter Notebook |
-|---|---|---|
-| **Tích hợp Spark/Hive** | Native, không cần setup | Cần PySpark + SparkMagic |
-| **Nhiều ngôn ngữ trong 1 notebook** | Tự nhiên (mỗi paragraph 1 interpreter) | Cần kernel riêng |
-| **Visualization** | Built-in đơn giản | Cần matplotlib, plotly |
-| **Python ecosystem** | Giới hạn | Phong phú hơn |
-| **Dùng khi** | On-premise Hadoop/Spark cluster | Data Science, ML, Python-heavy |
-
----
-
-## Câu hỏi ôn tập
-
-1. Interpreter trong Zeppelin là gì? Tại sao cần nhiều interpreter khác nhau?
-2. Làm thế nào để chạy HiveQL trong Zeppelin? Cần config gì?
-3. Zeppelin Dynamic Forms dùng để làm gì? Cho ví dụ use case.
-
----
-
-## Related Topics
-
-Liên quan:
-- [[Overview Flink]] — Zeppelin có Flink interpreter (`%flink`, `%flink.pysql`)
-- [[HiveQL]] — Zeppelin thường dùng để chạy HiveQL interactive
-- [[SQL Fundamentals]] — Query skills áp dụng trong Zeppelin notebooks
+**Tags:** #data-engineering #zeppelin #notebook #big-data #tool #intermediate

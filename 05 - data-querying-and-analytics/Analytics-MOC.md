@@ -1,82 +1,38 @@
----
-tags:
-  - moc
-  - analytics
-  - query-engine
-  - search
-updated: 2026-04-19
----
+﻿# Data Querying & Analytics
 
-# Data Querying & Analytics
+> Phần `05` tập trung vào các engine dùng để query và phân tích dữ liệu ở quy mô lớn: SQL on Data Lake, search engine, và real-time OLAP phục vụ dashboard hoặc user-facing analytics.
 
-Tầng **truy vấn và phân tích** — các query engines và search systems cho phép khám phá data ở quy mô lớn.
+## Luồng học nên đi
 
----
-
-## Các note trong module này
-
-### Query Engines (SQL on Data Lake)
-
-- [[Prestro/Overview Presto|Overview Presto]] — MPP architecture, connectors, query federation, tại sao nhanh hơn Hive MapReduce
-    - [[Prestro/Presto Query Optimization|Presto Query Optimization]] — EXPLAIN, predicate pushdown, JOIN strategies, memory management, anti-patterns
-- [[Trino/Overview Trino|Overview Trino]] — Fork của Presto, fault-tolerant execution, AWS Athena, dbt integration
-
-### Search & Analytics
-
-- [[elasticsearch/Overview Elasticsearch|Overview Elasticsearch]] — Inverted index, full-text search, aggregations, DE pipeline use cases
-    - [[elasticsearch/Elasticsearch Mapping & Analyzers|Elasticsearch Mapping & Analyzers]] — Field types, custom analyzers, ILM, bulk indexing, reindex
-    - [[elasticsearch/Elasticsearch Query DSL|Elasticsearch Query DSL]] — Bool query, leaf queries, aggregations, deep pagination, highlighting
-
----
-
-## Learning Flow
-
-```
-Overview Presto
-    ↓
-Overview Trino          ← Athena = Trino
-    ↓
-Overview Elasticsearch  ← khác hoàn toàn (search, không phải SQL analytics)
+```text
+presto/presto-overview
+→ presto/presto-query-optimization
+→ trino/trino-overview
+→ elasticsearch/elasticsearch-overview
+→ elasticsearch/elasticsearch-mapping-analyzers
+→ elasticsearch/elasticsearch-query-dsl
+→ clickhouse-starrocks
 ```
 
-**Presto vs Trino:** Đọc Presto trước (nền tảng), Trino là evolution.
-**Elasticsearch:** Hoàn toàn độc lập — học khi cần full-text search hoặc log analytics.
+## Core Concepts
+
+- [[clickhouse-starrocks]] — hiểu lớp engine phục vụ sub-second analytics khác gì với query engine kiểu Presto/Trino.
+
+## Tool Notes
+
+- [[presto-overview]] — distributed SQL engine cho ad-hoc analytics và query federation.
+- [[presto-query-optimization]] — cách đọc plan và viết query để không đốt tài nguyên cluster vô ích.
+- [[trino-overview]] — hướng cloud-native hơn của họ Presto, mạnh hơn ở ecosystem hiện đại.
+- [[elasticsearch-overview]] — search engine dùng inverted index cho full-text search và log analytics.
+- [[elasticsearch-mapping-analyzers]] — cách khai báo field types và text analysis đúng để search không sai nghĩa.
+- [[elasticsearch-query-dsl]] — cách diễn đạt query/search/filter/aggregation trong Elasticsearch.
+
+## Học cùng phần khác
+
+- [[storage-moc|Storage & Formats]] — file format, partition và table format quyết định rất lớn tới hiệu năng query.
+- [[query-moc|Processing & Transformation]] — SQL fundamentals và transformation logic là nền trước khi học query engines.
+- [[superset-overview]] — BI layer thường ngồi trên Presto, Trino hoặc ClickHouse.
+- [[kibana-overview]] — Kibana là visualization layer phổ biến đi cùng Elasticsearch.
 
 ---
-
-## Vị trí trong Data Stack
-
-```
-Storage (S3/HDFS + Parquet)
-    ↓
-Transform (dbt on Trino)
-    ↓
-Query (Presto/Trino → BI users, Elasticsearch → search users)
-    ↓
-Visualization (Superset, Grafana, Kibana)
-```
-
----
-
-## So sánh nhanh
-
-| Tool | Use case | Query | Latency |
-|---|---|---|---|
-| Presto | SQL analytics on Data Lake | SQL | Giây |
-| Trino | SQL analytics (cloud-native) | SQL | Giây |
-| Elasticsearch | Full-text search, log analytics | KQL/Query DSL | Milliseconds |
-| Hive | Batch ETL | HiveQL | Phút |
-| Spark SQL | Batch + streaming | SQL | Phút |
-
----
-
-## Related Topics
-
-Prerequisite:
-- [[Storage-MOC|Storage & Formats]] — Presto/Trino đọc Parquet, ORC từ Data Lake
-- [[Query-MOC|Processing & Transformation]] — SQL skills cần thiết
-
-Building on this:
-- [[Monitoring-MOC|Monitoring & Visualization]] — Kibana visualize Elasticsearch, Superset visualize Presto/Trino results
-
----
+**Tags:** #data-engineering #analytics #query-engine #search #moc #intermediate

@@ -1,62 +1,61 @@
-# Clone — Shallow & Deep
+﻿# Delta Clone — Shallow vs Deep
 
 ## ❓ Vấn đề Tool này giải quyết
 
-Cần thử nghiệm transformation trên production data mà không ảnh hưởng bảng gốc. Hoặc cần tạo backup nhanh. Copy toàn bộ data thì tốn thời gian và storage. Cần cách tạo bản sao linh hoạt.
+Bạn cần bản sao bảng để test/debug/backup mà không muốn ảnh hưởng production table. Nếu luôn copy full data sẽ tốn thời gian và storage rất lớn.
 
 ## ⚙️ Cách hoạt động
 
-**Deep Clone:** Copy cả metadata lẫn toàn bộ data files → bảng mới **hoàn toàn độc lập**. Tốn storage = bảng gốc.
+Delta hỗ trợ hai kiểu clone:
 
-**Shallow Clone:** Chỉ copy metadata (transaction log), data files **trỏ về bảng gốc**. Tạo gần như instant, không tốn storage. Ghi vào bản clone → tạo files mới riêng (copy-on-write).
+- **Deep Clone**: copy metadata + data files, clone độc lập hoàn toàn
+- **Shallow Clone**: copy metadata, data files vẫn tham chiếu source (nhanh, rẻ hơn)
 
 ## 💻 Cú pháp / Code Examples
 
 ```sql
--- DEEP CLONE: copy toàn bộ, độc lập hoàn toàn
+-- Deep clone
 CREATE TABLE finance.dev.transactions_backup
 DEEP CLONE finance.silver.transactions;
--- → Toàn bộ Parquet files copied sang location mới
--- → Thay đổi ở bảng gốc KHÔNG ảnh hưởng bản clone
--- → Tốn storage = bảng gốc
+```
 
--- SHALLOW CLONE: chỉ copy metadata
+```sql
+-- Shallow clone
 CREATE TABLE finance.dev.transactions_test
 SHALLOW CLONE finance.silver.transactions;
--- → Chỉ copy _delta_log
--- → Data files trỏ về bảng GỐC
--- → Tạo instant, không tốn storage
--- → Ghi vào clone → tạo files mới riêng
+```
 
--- INCREMENTAL SYNC: chỉ copy phần thay đổi
+```sql
+-- Incremental refresh pattern
 CREATE OR REPLACE TABLE dev.transactions_backup
 DEEP CLONE silver.transactions;
--- Delta tự phát hiện version nào chưa được clone → chỉ copy phần mới
 ```
 
 ## ⚠️ Gotchas & Common Mistakes
 
-- **Shallow clone + VACUUM bảng gốc = mất data clone.** Bảng gốc VACUUM xóa files → shallow clone trỏ vào files không tồn tại.
-- **Deep clone tốn storage gấp đôi** — cân nhắc khi bảng lớn.
-- **Cả hai đều copy schema, constraints, properties** của bảng gốc.
-- **CLONE hỗ trợ incremental sync** — chạy lại lệnh chỉ copy phần thay đổi.
+- shallow clone phụ thuộc source files; lifecycle operations (ví dụ cleanup) ở source có thể ảnh hưởng clone
+- deep clone tốn storage gần tương đương source table
+- không theo dõi governance/lineage khi tạo nhiều clones cho testing
 
 ## 🔗 Related Notes
 
-- [[time-travel-restore]] — Clone vs RESTORE: clone tạo bảng mới, RESTORE khôi phục bảng hiện tại
-- [[optimize-zorder-vacuum]] — VACUUM ảnh hưởng shallow clone
-- [[delta-lake-practice]] — Nền tảng table operations
+- [[time-travel-restore]] — clone vs restore cho các mục tiêu vận hành khác nhau.
+- [[optimize-zorder-vacuum]] — cleanup/maintenance có thể ảnh hưởng dữ liệu tham chiếu.
+- [[delta-lake-practice]] — thao tác table/view cơ bản trong Databricks.
 
 ## 🧠 Quiz
 
-**Q1: Deep clone và Shallow clone khác nhau thế nào?**
-
+**Q1: Khi nào nên dùng shallow clone?**
 <details>
 <summary>👁️ Xem đáp án</summary>
+Khi cần tạo bản sao nhanh, chi phí thấp cho test ngắn hạn và chấp nhận phụ thuộc source data lifecycle.
+</details>
 
-Deep clone: copy cả data files → độc lập hoàn toàn, tốn storage gấp đôi. Shallow clone: chỉ copy metadata, trỏ về data files gốc → instant, không tốn storage, nhưng phụ thuộc bảng gốc. Shallow clone bị ảnh hưởng nếu bảng gốc chạy VACUUM.
-
+**Q2: Khi nào deep clone phù hợp hơn?**
+<details>
+<summary>👁️ Xem đáp án</summary>
+Khi cần bản sao độc lập cho backup hoặc test dài hạn mà không muốn chịu rủi ro phụ thuộc vào source.
 </details>
 
 ---
-**Tags:** #data-engineering #lakehouse #databricks #delta-lake #clone #backup #tool #intermediate
+**Tags:** #data-engineering #lakehouse #databricks #delta-lake #clone #tool #intermediate

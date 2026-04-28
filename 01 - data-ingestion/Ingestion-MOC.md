@@ -18,12 +18,12 @@ Real-time data ingestion:
 
 Prerequisites:
 
-- [[Foundations-MOC|Foundations]]
-- [[Storage-MOC|Storage & Formats]] (where data lands)
+- [[foundations-moc|Foundations]]
+- [[storage-moc|Storage & Formats]] (where data lands)
 
 Next steps:
 
-- [[Movement-MOC|Data Movement]] (how to handle ingested data)
-- [[Orchestration-MOC|Orchestration]] (schedule ingestion)
+- [[movement-moc|Data Movement]] (how to handle ingested data)
+- [[orchestration-moc|Orchestration]] (schedule ingestion)
 
 ---

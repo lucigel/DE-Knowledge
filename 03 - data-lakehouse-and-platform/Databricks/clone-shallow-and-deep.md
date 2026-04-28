@@ -1,63 +1,63 @@
-`CLONE` tạo ra một bản sao của Delta table. Dùng khi cần thử nghiệm transformation mà không muốn ảnh hưởng bảng gốc, hoặc tạo bảng backup nhanh.
+`CLONE` to ra mt bn sao ca Delta table. Dng khi cn th nghim transformation m khng mun nh hng bng gc, hoc to bng backup nhanh.
 
-Có hai loại với cách hoạt động hoàn toàn khác nhau:
-### Deep Clone — sao chép toàn bộ
+C hai loi vi cch hot ng hon ton khc nhau:
+### Deep Clone  sao chp ton b
 
 ```sql
--- Deep clone: copy cả metadata lẫn toàn bộ data files
+-- Deep clone: copy c metadata ln ton b data files
 CREATE TABLE finance.dev.transactions_backup
 DEEP CLONE finance.silver.transactions;
 
--- Sau lệnh này:
--- → Toàn bộ file Parquet được copy sang location mới
--- → Schema, properties, constraints đều được copy
--- → Bảng mới HOÀN TOÀN ĐỘC LẬP với bảng gốc
--- → Thay đổi ở bảng gốc KHÔNG ảnh hưởng bản clone
--- → Chiếm storage = bảng gốc (tốn nhiều)
+-- Sau lnh ny:
+--  Ton b file Parquet c copy sang location mi
+--  Schema, properties, constraints u c copy
+--  Bng mi HON TON C LP vi bng gc
+--  Thay i  bng gc KHNG nh hng bn clone
+--  Chim storage = bng gc (tn nhiu)
 ```
 
-Dùng khi: cần backup thật sự, cần môi trường test hoàn toàn tách biệt với production.
+Dng khi: cn backup tht s, cn mi trng test hon ton tch bit vi production.
 
 ---
 
-### Shallow Clone — chỉ sao chép metadata
+### Shallow Clone  ch sao chp metadata
 
 ```sql
--- Shallow clone: chỉ copy metadata, KHÔNG copy data files
+-- Shallow clone: ch copy metadata, KHNG copy data files
 CREATE TABLE finance.dev.transactions_test
 SHALLOW CLONE finance.silver.transactions;
 
--- Sau lệnh này:
--- → Chỉ copy transaction log (_delta_log)
--- → Data files vẫn trỏ về location của bảng GỐC
--- → Tạo gần như ngay lập tức, không tốn storage
--- → Ghi vào bản clone → tạo files mới riêng (copy-on-write)
--- → Bảng gốc bị VACUUM → files của shallow clone có thể bị mất!
+-- Sau lnh ny:
+--  Ch copy transaction log (_delta_log)
+--  Data files vn tr v location ca bng GC
+--  To gn nh ngay lp tc, khng tn storage
+--  Ghi vo bn clone  to files mi ring (copy-on-write)
+--  Bng gc b VACUUM  files ca shallow clone c th b mt!
 ```
 
-Dùng khi: cần test nhanh, thử nghiệm transformation, không cần giữ lâu dài.
+Dng khi: cn test nhanh, th nghim transformation, khng cn gi lu di.
 ![[CloneObject.png]]
 ### CLONE cho incremental update
 
 ```sql
--- Clone rất hay dùng để sync dữ liệu mới từ gốc vào bản clone
+-- Clone rt hay dng  sync d liu mi t gc vo bn clone
 CREATE TABLE dev.transactions_backup
 DEEP CLONE silver.transactions;
 
--- Sau một tuần, bảng gốc có thêm data mới
--- Chạy lại lệnh tương tự để sync thêm phần mới
+-- Sau mt tun, bng gc c thm data mi
+-- Chy li lnh tng t  sync thm phn mi
 CREATE OR REPLACE TABLE dev.transactions_backup
 DEEP CLONE silver.transactions;
--- Chỉ copy phần THAY ĐỔI — không copy lại toàn bộ
--- Delta tự phát hiện version nào chưa được clone
+-- Ch copy phn THAY I  khng copy li ton b
+-- Delta t pht hin version no cha c clone
 ```
 
 ---
 
 > **Exam tips:**
 > 
-> 1. **Deep clone** = copy cả data, độc lập hoàn toàn, tốn storage gấp đôi
-> 2. **Shallow clone** = chỉ copy metadata, trỏ về data gốc, gần như miễn phí storage
-> 3. Shallow clone bị ảnh hưởng nếu bảng gốc chạy **VACUUM** — file bị xóa thì shallow clone mất data
-> 4. Cả hai loại đều copy **schema, constraints, properties** của bảng gốc
-> 5. CLONE hỗ trợ **incremental sync** — chạy lại lệnh chỉ copy phần thay đổi
+> 1. **Deep clone** = copy c data, c lp hon ton, tn storage gp i
+> 2. **Shallow clone** = ch copy metadata, tr v data gc, gn nh min ph storage
+> 3. Shallow clone b nh hng nu bng gc chy **VACUUM**  file b xa th shallow clone mt data
+> 4. C hai loi u copy **schema, constraints, properties** ca bng gc
+> 5. CLONE h tr **incremental sync**  chy li lnh ch copy phn thay i

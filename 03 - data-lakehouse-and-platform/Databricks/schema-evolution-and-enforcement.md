@@ -1,57 +1,57 @@
-Hai chế độ hoàn toán đối lập 
-Delta lake cho phép kiểm soát chặt chẽ việc schema của bảng có thể thay đổi hay không. Mặc định Delta không cho phép thêm cột mới -- đây gọi là schema enforecement. Nếu muốn linh hoạt hơn, bật schema evolution. 
-## Schema Enforcement - bảo vệ bảng khỏi dữ liệu sai 
-Khi enforcement bật (mặc định). Delta Lake so sánh schema của data đang ghi vào với schema của bảng. Nếu không khớp -> báo lỗi, không ghi gì cả 
+Hai ch  hon ton i lp 
+Delta lake cho php kim sot cht ch vic schema ca bng c th thay i hay khng. Mc nh Delta khng cho php thm ct mi -- y gi l schema enforecement. Nu mun linh hot hn, bt schema evolution. 
+## Schema Enforcement - bo v bng khi d liu sai 
+Khi enforcement bt (mc nh). Delta Lake so snh schema ca data ang ghi vo vi schema ca bng. Nu khng khp -> bo li, khng ghi g c 
 ```python 
-# Giả sử bảng silver.customers có schema:
+# Gi s bng silver.customers c schema:
 # id BIGINT, name STRING, email STRING
 
-# Source mới gửi thêm cột phone_number
+# Source mi gi thm ct phone_number
 new_data = spark.createDataFrame([
     (1, "Minh", "minh@co.com", "0901234567")
 ], ["id", "name", "email", "phone_number"])
 
-# Ghi vào Delta table → LỖI NGAY
+# Ghi vo Delta table  LI NGAY
 new_data.write.format("delta") \
     .mode("append") \
     .saveAsTable("silver.customers")
 
 # AnalysisException: A schema mismatch detected when writing to the Delta table
 # Table schema: id, name, email
-# Data schema:  id, name, email, phone_number  ← cột thừa
+# Data schema:  id, name, email, phone_number   ct tha
 ```
-Đây là tính năng bảo vệ -- tránh việc pipeline upstream tự nhiên thêm cột mà downstream không biết gây lỗi im lặng. 
-## Schema Evolution - Tự động cập nhật schema 
-khi muốn bảng tự động thêm cột mới từ source, bật ==***mergeSchema***==
+y l tnh nng bo v -- trnh vic pipeline upstream t nhin thm ct m downstream khng bit gy li im lng. 
+## Schema Evolution - T ng cp nht schema 
+khi mun bng t ng thm ct mi t source, bt ==***mergeSchema***==
 ```python 
-# Ghi với mergeSchema=True → Delta tự thêm cột phone_number vào schema bảng
+# Ghi vi mergeSchema=True  Delta t thm ct phone_number vo schema bng
 new_data.write.format("delta") \
     .mode("append") \
-    .option("mergeSchema", "true") \     # ← bật evolution
+    .option("mergeSchema", "true") \     #  bt evolution
     .saveAsTable("silver.customers")
 
-# Kết quả: bảng giờ có schema mới
+# Kt qu: bng gi c schema mi
 # id BIGINT, name STRING, email STRING, phone_number STRING
-# Các record cũ không có phone_number → tự động điền NULL
+# Cc record c khng c phone_number  t ng in NULL
 ```
-Trong SQL dùng ==SET TBLPROPERTIES==
-Chú ý: không phải mọi thay đổi đều được chấp nhận dù có bật evolution 
+Trong SQL dng ==SET TBLPROPERTIES==
+Ch : khng phi mi thay i u c chp nhn d c bt evolution 
 ```python 
-# ✓ ĐƯỢC PHÉP với mergeSchema=true
-# - Thêm cột mới
-# - Thay đổi nullable: NOT NULL → nullable
-# - overWriteSchema = True nguye hiểm, xóa toàn bộ data cũ 
+#  C PHP vi mergeSchema=true
+# - Thm ct mi
+# - Thay i nullable: NOT NULL  nullable
+# - overWriteSchema = True nguye him, xa ton b data c 
 
-# ✗ KHÔNG ĐƯỢC PHÉP dù bật evolution — phải dùng OVERWRITE
-# - Đổi kiểu dữ liệu: STRING → INT
-# - Xóa cột
-# - Đổi tên cột (trừ khi bật column mapping)
+#  KHNG C PHP d bt evolution  phi dng OVERWRITE
+# - i kiu d liu: STRING  INT
+# - Xa ct
+# - i tn ct (tr khi bt column mapping)
 
-# Muốn đổi kiểu dữ liệu → phải overwrite toàn bộ
+# Mun i kiu d liu  phi overwrite ton b
 new_data.write.format("delta") \
     .mode("overwrite") \
-    .option("overwriteSchema", "true") \ # ← ghi đè cả schema
+    .option("overwriteSchema", "true") \ #  ghi  c schema
     .saveAsTable("silver.customers")
-# NGUY HIỂM: xóa hết data cũ và thay schema mới hoàn toàn
+# NGUY HIM: xa ht data c v thay schema mi hon ton
 ```
 

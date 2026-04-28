@@ -1,58 +1,58 @@
-# Lộ trình thực hiện dự án với kỷ luật Git
+# L trnh thc hin d n vi k lut Git
 
 > [!TIP]
-> Mỗi dự án hãy tạo một Repository riêng trên Github. Làm theo trình tự các nhánh dưới đây.
+> Mi d n hy to mt Repository ring trn Github. Lm theo trnh t cc nhnh di y.
 
 ---
 
-## 🟦 Dự án 11: E-commerce Pipeline
+##  D n 11: E-commerce Pipeline
 1. **Branch:** `feat/infra-setup`
-   - **Commit:** `feat: thêm docker-compose chứa postgres, kafka, debezium`
+   - **Commit:** `feat: thm docker-compose cha postgres, kafka, debezium`
 2. **Branch:** `feat/data-generator`
-   - **Commit:** `feat: tạo bảng orders và script python generator`
+   - **Commit:** `feat: to bng orders v script python generator`
 3. **Branch:** `feat/cdc-config`
-   - **Commit:** `feat: cấu hình debezium connector để bắt sự kiện từ postgres`
+   - **Commit:** `feat: cu hnh debezium connector  bt s kin t postgres`
 4. **Branch:** `feat/flink-processing`
-   - **Commit:** `feat: viết flink sql đẩy dữ liệu từ kafka vào iceberg`
+   - **Commit:** `feat: vit flink sql y d liu t kafka vo iceberg`
 5. **Branch:** `docs/final-readme`
-   - **Commit:** `docs: hoàn thiện hướng dẫn chạy dự án và sơ đồ kiến trúc`
+   - **Commit:** `docs: hon thin hng dn chy d n v s  kin trc`
 
 ---
 
-## 🟧 Dự án 12: Crypto Analytics
+##  D n 12: Crypto Analytics
 1. **Branch:** `feat/monitoring-stack`
-   - **Commit:** `feat: bổ sung prometheus và grafana vào docker-compose`
+   - **Commit:** `feat: b sung prometheus v grafana vo docker-compose`
 2. **Branch:** `feat/binance-ingestion`
-   - **Commit:** `feat: viết script kết nối websocket binance và đẩy vào kafka`
+   - **Commit:** `feat: vit script kt ni websocket binance v y vo kafka`
 3. **Branch:** `feat/flink-streaming-logic`
-   - **Commit:** `feat: triển khai windowing tính OHLC và phát hiện biến động giá`
+   - **Commit:** `feat: trin khai windowing tnh OHLC v pht hin bin ng gi`
 4. **Branch:** `feat/storage-optimization`
-   - **Commit:** `refactor: cấu hình partitioning và compaction cho iceberg`
+   - **Commit:** `refactor: cu hnh partitioning v compaction cho iceberg`
 5. **Branch:** `docs/dashboard-guide`
-   - **Commit:** `docs: hướng dẫn setup dashboard grafana`
+   - **Commit:** `docs: hng dn setup dashboard grafana`
 
 ---
 
-## 🟥 Dự án 13: Cloud Ad-Tech
+##  D n 13: Cloud Ad-Tech
 1. **Branch:** `feat/terraform-base`
-   - **Commit:** `feat: khởi tạo terraform để tạo S3 và Kinesis trên AWS`
+   - **Commit:** `feat: khi to terraform  to S3 v Kinesis trn AWS`
 2. **Branch:** `feat/kinesis-producer`
-   - **Commit:** `feat: triển khai script đẩy dữ liệu bidding vào kinesis`
+   - **Commit:** `feat: trin khai script y d liu bidding vo kinesis`
 3. **Branch:** `feat/managed-flink-app`
-   - **Commit:** `feat: viết ứng dụng flink tích hợp gọi lambda để check fraud`
+   - **Commit:** `feat: vit ng dng flink tch hp gi lambda  check fraud`
 4. **Branch:** `feat/governance-setup`
-   - **Commit:** `feat: cấu hình aws glue schema registry`
+   - **Commit:** `feat: cu hnh aws glue schema registry`
 5. **Branch:** `feat/finops-optimization`
-   - **Commit:** `chore: cấu hình s3 lifecycle và iceberg compaction jobs`
+   - **Commit:** `chore: cu hnh s3 lifecycle v iceberg compaction jobs`
 
 ---
 
-## 🛠️ Quy trình chuẩn mỗi khi bắt đầu một Branch mới:
-1. `git checkout main` (Quay về nhánh chính)
-2. `git pull origin main` (Cập nhật code mới nhất)
-3. `git checkout -b <tên-nhánh-mới>` (Tạo nhánh làm việc mới)
-4. Làm việc...
+##  Quy trnh chun mi khi bt u mt Branch mi:
+1. `git checkout main` (Quay v nhnh chnh)
+2. `git pull origin main` (Cp nht code mi nht)
+3. `git checkout -b <tn-nhnh-mi>` (To nhnh lm vic mi)
+4. Lm vic...
 5. `git add .`
 6. `git commit -m "..."`
-7. `git push origin <tên-nhánh-mới>`
-8. Lên Github tạo **Pull Request** và **Merge**.
+7. `git push origin <tn-nhnh-mi>`
+8. Ln Github to **Pull Request** v **Merge**.

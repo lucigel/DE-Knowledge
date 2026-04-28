@@ -1,32 +1,34 @@
-# Data Engineering Project Stacks (PBL)
+﻿# Data Engineering Project Stacks (PBL)
 
 > [!NOTE]
-> Học theo Stack giúp bạn hiểu cách các hệ thống "nói chuyện" với nhau, thay vì chỉ biết dùng công cụ lẻ tẻ.
+> Học theo stack giúp hiểu các thành phần phối hợp với nhau như thế nào, thay vì học tool rời rạc.
 
-## Stack 1: Modern Lakehouse (Dành cho Reporting & Analytics)
-- **Ingestion:** Airbyte hoặc Python Scripts
+## Stack 1: Modern Lakehouse (Reporting & Analytics)
+- **Ingestion:** Airbyte hoặc Python connectors
 - **Orchestration:** Airflow / Dagster
-- **Transformation:** dbt (Cực kỳ quan trọng)
-- **Storage:** Apache Iceberg / Delta Lake trên MinIO (S3)
+- **Transformation:** dbt
+- **Storage:** Iceberg / Delta trên S3-compatible storage
 - **Query Engine:** Trino / Presto
-- **BI:** Apache Superset
+- **BI:** Superset
 
-## Stack 2: Real-time Analytics (Dành cho Monitoring & Alerts)
-- **Source:** CDC (Debezium) từ Postgres/MySQL
-- **Message Broker:** Apache Kafka
-- **Stream Processing:** Apache Flink (Stateful)
-- **Sink:** ClickHouse (Nếu cần query nhanh) hoặc Iceberg (Nếu cần lưu trữ lâu dài)
-- **Monitoring:** Prometheus & Grafana
+## Stack 2: Real-time Analytics (Monitoring & Alerts)
+- **Source:** CDC từ Postgres/MySQL (Debezium)
+- **Message Broker:** Kafka
+- **Stream Processing:** Flink
+- **Sink:** ClickHouse hoặc Iceberg
+- **Monitoring:** Prometheus + Grafana
 
-## Stack 3: The Local DE Lab (Học nhanh, gọn, nhẹ)
-- **Engine:** DuckDB (Tốc độ xử lý cực nhanh trên máy cá nhân)
+## Stack 3: Local DE Lab (học nhanh, gọn, rẻ)
+- **Engine:** DuckDB
 - **Transformation:** dbt-duckdb
-- **Storage:** Local Parquet files
-- **UI:** Streamlit (Dùng Python để làm Dashboard)
+- **Storage:** local Parquet
+- **UI:** Streamlit
+
+## Cách chọn stack cho project cá nhân
+
+1. Bắt đầu nhỏ, chạy được end-to-end trước
+2. Ưu tiên data quality checks ngay từ đầu
+3. Ghi rõ "why" cho từng lựa chọn công nghệ trong README
 
 ---
-
-## Lời khuyên khi chọn Stack làm dự án:
-1. **Bắt đầu nhỏ:** Đừng cố cài hết 10 công cụ cùng lúc. Hãy chạy được Docker của Kafka và Postgres trước.
-2. **Focus vào "Data Quality":** Trong dự án, hãy thêm một bước kiểm tra dữ liệu (Data Testing). Ví dụ: Dùng `dbt test` để check xem cột ID có bị NULL không. Nhà tuyển dụng rất thích điều này.
-3. **Document "Why":** Luôn ghi lại tại sao bạn chọn công cụ này mà không phải công cụ kia vào file README của dự án.
+**Tags:** #data-engineering #project #stack #career #intermediate

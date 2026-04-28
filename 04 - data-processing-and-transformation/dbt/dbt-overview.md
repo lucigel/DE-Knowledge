@@ -1,64 +1,67 @@
-# dbt — Overview
+﻿# dbt — Overview
 
 ## ❓ Vấn đề Tool này giải quyết
 
-Trước đây, quá trình Transformation trong ELT thường được viết bằng stored procedures phức tạp, các file SQL rời rạc, hoặc Python scripts thủ công. Việc này gây ra vô số vấn đề:
-- Không quản lý được dependencies (bảng A cần chạy trước bảng B).
-- Khó version control và tái sử dụng code.
-- Không có môi trường dev/staging tách biệt với production.
-- Không có cơ chế kiểm thử (testing) dữ liệu tự động.
-- Không có document chuẩn hóa.
+Trong nhiều hệ thống analytics cũ, transformation logic bị rải rác trong stored procedures, SQL scripts thủ công, notebook, hoặc Python jobs khó kiểm soát. Kết quả là:
 
-## 💡 Giải pháp & Tư duy
+- khó biết model nào phụ thuộc model nào
+- khó review và version control logic transform
+- khó test dữ liệu tự động
+- khó maintain khi số lượng model tăng lớn
 
-**dbt (data build tool)** định nghĩa lại việc Transformation bằng cách áp dụng **Software Engineering best practices** vào phân tích dữ liệu:
-- Mọi thứ đều là file `.sql` đơn giản (chứa câu `SELECT`). dbt sẽ tự compile thành CREATE TABLE/VIEW.
-- Sử dụng hàm `ref()` để dbt tự động sinh ra DAG (Directed Acyclic Graph) và chạy theo đúng thứ tự dependencies.
-- Tích hợp Git để version control.
-- Cung cấp tính năng Testing tự động cho dữ liệu.
-- Hỗ trợ Jinja template cho phép viết macro và logic động trong SQL.
+Cần một cách làm transformation mang tư duy software engineering hơn, nhưng vẫn phù hợp với SQL-centric analytics workflow.
 
-## 🔧 Công cụ / Khái niệm ra đời
+## ⚙️ Cách hoạt động (cơ chế cốt lõi)
 
-**Model:** Đơn vị cơ bản của dbt. Một model là một file `.sql` chứa 1 câu lệnh `SELECT`. dbt sử dụng câu lệnh này để tạo ra View hoặc Table tương ứng trong Data Warehouse.
+### 1. SQL-first transformation framework
 
-**Dependency Graph (DAG):** Bằng việc sử dụng biến `{{ ref('model_name') }}`, dbt hiểu model nào phụ thuộc model nào, tạo thành một DAG để chạy đúng trình tự (hoặc chạy song song nếu không phụ thuộc).
+dbt cho phép bạn viết transformation chủ yếu bằng SQL. Mỗi model thường là một câu `SELECT`, còn dbt sẽ compile nó thành `view`, `table` hoặc `incremental model` trong warehouse.
 
-**Sources:** Nguồn dữ liệu thô. Thay vì hardcode tên bảng, dbt dùng biến `{{ source('schema', 'table') }}` để linh hoạt đổi môi trường (dev, prod) và kiểm tra độ trễ (freshness) của dữ liệu thô.
+### 2. DAG bằng `ref()`
 
-**Tests:** Test trên data. dbt hỗ trợ test có sẵn (unique, not_null, accepted_values, relationships) hoặc custom test viết bằng SQL. Nếu query test trả về bất kỳ kết quả nào → Test fail.
+Khi một model tham chiếu model khác bằng `{{ ref('model_name') }}`, dbt tự xây dependency graph. Điều này giúp:
 
-**Snapshots:** Cơ chế tự động capture Slowly Changing Dimensions (SCD Type 2). Tự động theo dõi các dòng bị thay đổi và ghi nhận qua các cột `dbt_valid_from`, `dbt_valid_to`.
+- chạy model theo đúng thứ tự phụ thuộc
+- build lineage rõ ràng
+- chỉ chạy lại phần bị ảnh hưởng khi cần
 
-## 💻 Code Example
+### 3. Sources, tests, docs, macros
 
-### 1. Model & Reference (`ref()`)
+dbt không chỉ build model. Nó còn cung cấp:
 
-File staging (chỉ làm sạch data): `models/staging/stg_orders.sql`
+- **sources** để quản lý bảng đầu vào
+- **tests** để kiểm tra dữ liệu
+- **docs** để document hóa model/column
+- **macros** để tái sử dụng logic bằng Jinja
+
+### 4. dbt trong ELT
+
+dbt nằm chủ yếu ở chữ **T** trong ELT. Nó không phải ingestion tool. Nó giả định data đã vào warehouse/lakehouse, rồi dùng SQL để biến raw/staging data thành marts và semantic-ready tables.
+
+## 💻 Cú pháp / Code Examples
+
 ```sql
+-- models/staging/stg_orders.sql
 SELECT
-    id          AS order_id,
+    id AS order_id,
     customer_id,
     status,
-    amount      AS order_amount
-FROM {{ source('raw_schema', 'orders') }}
-WHERE status != 'cancelled'
+    amount AS order_amount
+FROM {{ source('raw', 'orders') }}
+WHERE status != 'cancelled';
 ```
 
-File Data Mart (nối các bảng đã làm sạch): `models/marts/fct_orders.sql`
 ```sql
+-- models/marts/fct_orders.sql
 SELECT
     o.order_id,
     o.order_amount,
     c.customer_name
 FROM {{ ref('stg_orders') }} o
 JOIN {{ ref('stg_customers') }} c
-    ON o.customer_id = c.customer_id
+  ON o.customer_id = c.customer_id;
 ```
 
-### 2. Testing dữ liệu
-
-`models/schema.yml`
 ```yaml
 version: 2
 models:
@@ -68,47 +71,50 @@ models:
         tests:
           - unique
           - not_null
-      - name: status
-        tests:
-          - accepted_values:
-              values: ['pending', 'shipped', 'delivered']
 ```
-Chạy `dbt test` sẽ tự động generate SQL query kiểm tra các điều kiện trên.
+
+## ⚠️ Gotchas & Common Mistakes
+
+- **Dùng dbt như orchestration engine hoàn chỉnh**: dbt mạnh ở transformation, không thay thế toàn bộ orchestration layer.
+- **Model quá to**: một model ôm quá nhiều logic sẽ khó debug và review.
+- **Thiếu layer rõ ràng**: không phân biệt staging, intermediate, marts dễ làm project rối rất nhanh.
+- **Lạm dụng Jinja**: macro quá phức tạp có thể làm SQL khó đọc hơn thay vì dễ maintain hơn.
+- **Không viết tests**: dbt mà không có tests thì mất đi một lợi thế lớn nhất của framework.
 
 ## 🖼️ Diagram Suggestion
 
 Tìm diagram về chủ đề này với keywords:
-- `"dbt dag directed acyclic graph architecture"`
-- `"dbt model structure staging intermediate marts"`
-- Nguồn gợi ý: dbt Labs documentation.
+- `"dbt dag ref source model lineage"`
+- `"dbt project structure staging marts intermediate"`
+- `"dbt in modern data stack architecture"`
+- Nguồn gợi ý: dbt docs, dbt Labs blog
 
 ## 🔗 Related Notes
 
-- [[dbt-materialization]] — Cách dbt cấu hình Model SQL thành Table/View/Incremental.
-- [[sql-fundamentals]] — Dbt viết 100% bằng SQL. Nắm vững SQL là bắt buộc.
-- [[advanced-sql-technique]] — CTE là kỹ thuật không thể thiếu khi viết dbt model.
+- [[dbt-materialization]] — cách dbt biến model thành object thực tế trong warehouse.
+- [[etl-pipelines]] — dbt là một công cụ tiêu biểu cho phần transform trong ELT.
+- [[data-validation]] — dbt tests là lớp validation quan trọng trong analytics workflow.
+- [[airflow-overview]] — Airflow thường orchestration dbt jobs trong production.
 
 ## 🧠 Quiz
 
-**Q1: Sự khác nhau cơ bản giữa `source()` và `ref()` trong dbt?**
-
+**Q1: `ref()` giải quyết bài toán gì trong dbt?**
 <details>
 <summary>👁️ Xem đáp án</summary>
+`ref()` giúp dbt hiểu dependency giữa các models để build DAG, chạy đúng thứ tự và maintain lineage rõ ràng.
+</details>
 
-`source()` dùng để tham chiếu đến dữ liệu thô bên ngoài (chưa qua dbt xử lý). `ref()` dùng để tham chiếu đến các models khác do dbt tạo ra. `ref()` giúp dbt tự động theo dõi và xếp lịch chạy theo trình tự (DAG).
+**Q2: Vì sao dbt phù hợp với ELT hơn ETL truyền thống?**
+<details>
+<summary>👁️ Xem đáp án</summary>
+Vì dbt giả định dữ liệu đã ở trong warehouse/lakehouse và đẩy phần transform xuống chính engine đó bằng SQL.
+</details>
 
+**Q3: dbt có phải ingestion tool không?**
+<details>
+<summary>👁️ Xem đáp án</summary>
+Không. dbt chủ yếu xử lý transformation, testing, documentation và model lineage sau khi dữ liệu đã được load vào hệ thống đích.
 </details>
 
 ---
-
-**Q2: Điều gì xảy ra nếu bạn có logic SELECT phức tạp nhưng không dùng chức năng `ref`?**
-
-<details>
-<summary>👁️ Xem đáp án</summary>
-
-Nếu bạn hardcode thẳng tên bảng (VD: `FROM stg_orders`) thay vì dùng `{{ ref('stg_orders') }}`, dbt sẽ không nhận diện được dependency. Kết quả là dbt có thể chạy sai thứ tự (chạy bảng nối trước khi bảng staging chạy xong), làm hư pipeline.
-
-</details>
-
----
-**Tags:** #data-engineering #processing #dbt #transformation #concept #intermediate
+**Tags:** #data-engineering #dbt #elt #transformation #tool #intermediate

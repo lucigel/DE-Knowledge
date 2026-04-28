@@ -1,103 +1,106 @@
+# API Ingestion vs File-based Ingestion
+
 ## ❓ Vấn đề
 
-Khi cần lấy dữ liệu từ một đối tác hoặc hệ thống bên thứ 3 (ví dụ: lấy tỷ giá ngoại tệ từ ngân hàng, danh sách quảng cáo từ Facebook Ads), chúng ta thường đối mặt với 2 sự lựa chọn:
-1. Đối tác sẽ gửi cho bạn một file CSV/JSON ném vào một server FTP hoặc S3 bucket.
-2. Đối tác cung cấp cho bạn một API (REST/GraphQL) để bạn tự viết code gọi lấy dữ liệu.
+Khi ingest dữ liệu từ bên thứ ba (bank, ad platforms, CRM), team thường nhận được 2 kiểu “cửa vào” phổ biến:
 
-Vấn đề là: Khi nào thì dùng cách nào? Xử lý thế nào nếu API giới hạn số lượt gọi (rate limit) hoặc file đối tác gửi lên bị lỗi định dạng, hoặc file quá to không thể đọc hết một lần?
+- **File-based**: đối tác xuất CSV/JSON/Parquet lên SFTP hoặc S3
+- **API-based**: đối tác cung cấp REST/GraphQL API để bạn gọi lấy dữ liệu
+
+Nếu chọn sai phương án hoặc triển khai thiếu pattern chuẩn, bạn rất dễ gặp:
+
+- API bị **rate limit** hoặc trả lỗi 5xx gây thiếu dữ liệu
+- file quá lớn khiến pipeline **OOM** hoặc chạy quá lâu
+- schema drift (cột mới/cột mất) làm downstream gãy
+- chạy lại job gây **duplicate** vì không idempotent
 
 ## 💡 Giải pháp & Tư duy
 
-Người kỹ sư DE cần nắm rõ ưu nhược điểm để đưa ra pattern tích hợp phù hợp:
+Tư duy chọn ingestion method thường theo 3 trục:
 
-**1. File-based Ingestion (Tích hợp qua File)**
-- Phù hợp với: Dữ liệu lớn (Bulk data), chạy định kỳ (Batch processing - ví dụ cuối ngày chốt sổ).
-- Tư duy: Dùng cơ chế **Event-driven** (Ví dụ: khi file `.csv` vừa được thả vào S3, tự động trigger AWS Lambda hoặc Airflow chạy job xử lý file đó). 
-- Rủi ro: File format bị sai (schema drift), bị thiếu file.
+- **Volume**: dữ liệu lớn (bulk) thường hợp file-based hơn
+- **Latency**: cần gần real-time thường hợp API/webhook hơn
+- **Reliability/Governance**: cần audit, replay, idempotency, DLQ
 
-**2. API Ingestion (Tích hợp qua API)**
-- Phù hợp với: Dữ liệu nhỏ, cần cập nhật liên tục (Real-time / Micro-batch), dữ liệu thay đổi trạng thái liên tục.
-- Tư duy: Quản lý trạng thái gọi (Cursor). Phải biết xử lý **Pagination** (phân trang, vì API không trả về 1 triệu user cùng lúc) và **Rate Limiting** (nếu gọi quá nhanh API sẽ chặn).
+### Khi nào chọn File-based
+
+- dữ liệu lớn, batch theo ngày/giờ
+- đối tác dễ export file hơn là build API ổn định
+- bạn muốn pattern **event-driven**: file xuất hiện → trigger pipeline
+
+### Khi nào chọn API-based
+
+- dữ liệu nhỏ hơn, cần cập nhật liên tục hoặc micro-batch
+- bạn cần filter theo thời gian, pagination, cursor-based incremental
+- có thể kết hợp **webhook** để giảm polling
 
 ## 🔧 Công cụ / Khái niệm ra đời
 
-- **Polling vs Webhooks (API):**
-  - *Polling:* Bạn chủ động viết script cứ 5 phút hỏi server đối tác: "Có data mới không?".
-  - *Webhook:* Bạn tạo ra một endpoint. Khi đối tác có data mới, họ chủ động bắn (push) vào endpoint của bạn.
-- **Cloud Sensors / Triggers (File):** AWS S3 Event Notifications, Airflow S3Sensor/FileSensor.
+- **Polling vs Webhook** (API): pull định kỳ vs push khi có sự kiện mới
+- **Triggers/Sensors** (File): S3 event notifications, Airflow sensors
+- **Cursor/Watermark** (API incremental): last_updated, page token, since_id
 
 ## 📌 Key Concepts
 
-- **Rate Limiting:** Cơ chế bảo vệ server API (ví dụ: chỉ cho phép 100 requests/phút). Code của DE phải biết "ngủ" (sleep) hoặc dùng backoff-retry (thử lại sau một khoảng thời gian tăng dần) khi gặp lỗi 429 (Too Many Requests).
-- **Pagination (Phân trang):** Kỹ thuật lấy dữ liệu thành từng cụm. Response API thường kèm một `next_page_token` để lần gọi tiếp theo biết phải bắt đầu từ đâu.
-- **Idempotency (Tính luỹ đẳng):** Dù bạn lỡ đọc file đó 2 lần, hoặc gọi API lấy cùng 1 data 2 lần, kết quả ghi vào Database vẫn không bị trùng lặp.
-- **Dead-letter Queue (DLQ):** Khi file bị lỗi hoặc API trả về format lạ, ta không làm chết pipeline mà đẩy dòng dữ liệu lỗi đó vào DLQ để kỹ sư kiểm tra sau.
+- **Rate limiting**: xử lý 429 bằng backoff + retry có giới hạn
+- **Pagination**: page token / cursor, không giả định trả về “1 lần là hết”
+- **Idempotency**: rerun không tạo duplicate (dedupe key, upsert semantics)
+- **DLQ**: record lỗi (file lỗi, response lỗi) để xử lý sau thay vì “chết pipeline”
+- **Raw-first**: ingest raw rồi mới transform (phù hợp ELT)
 
 ## 💻 Code Example
 
-Ví dụ về tư duy xử lý API Ingestion bằng Python, giải quyết bài toán Pagination và Rate Limit cơ bản.
-
 ```python
-import requests
 import time
+import requests
 
-def fetch_data_from_api(base_url, api_key):
+def fetch_paginated(base_url: str, api_key: str):
     headers = {"Authorization": f"Bearer {api_key}"}
     next_url = base_url
-    all_data = []
+    rows = []
 
     while next_url:
-        response = requests.get(next_url, headers=headers)
-        
-        # Xử lý Rate Limit (HTTP 429)
-        if response.status_code == 429:
-            print("Bị Rate Limit! Ngủ 60s rồi thử lại...")
-            time.sleep(60)
-            continue # Gọi lại vòng lặp với cùng next_url
-            
-        response.raise_for_status() # Báo lỗi nếu có mã HTTP 4xx, 5xx khác
-        
-        data_payload = response.json()
-        all_data.extend(data_payload['data']) # Gom data
-        
-        # Xử lý Pagination (lấy token trang tiếp theo)
-        next_url = data_payload.get('next_page_link') 
-        
-    return all_data
+        r = requests.get(next_url, headers=headers, timeout=30)
 
-# Tư duy: Data sau khi lấy xong nên ghi thô (raw) ra File (Parquet/JSON) lên S3
-# chứ không nên transform ngay lập tức.
+        if r.status_code == 429:
+            # Simple backoff (demo). In production: exponential backoff + jitter.
+            time.sleep(60)
+            continue
+
+        r.raise_for_status()
+        payload = r.json()
+        rows.extend(payload.get("data", []))
+        next_url = payload.get("next_page_link")
+
+    return rows
 ```
 
 ## 🖼️ Diagram Suggestion
 
-Tìm diagram về chủ đề này với keywords:
+Tìm diagram với keywords:
 - `"polling vs webhook architecture"`
-- `"event driven file processing aws s3"`
-- `"api pagination logic diagram"`
+- `"s3 event driven ingestion pipeline"`
+- `"api pagination cursor based ingestion"`
 
 ## 🔗 Related Notes
 
-- [[multi-source-integration]] — Tư duy cấu trúc để đưa cả API và File về cùng Data Lake.
-- [[apache-airflow]] — Nơi các script Python gọi API này sẽ được lên lịch (schedule) chạy hàng ngày.
+- [[multi-source-integration]] — khi bạn ingest từ nhiều nguồn cùng lúc về một staging area.
+- [[airflow-overview]] — orchestration để schedule/pause/retry ingestion jobs.
+- [[data-change-management]] — nếu cần incremental theo thay đổi DB (CDC).
 
 ## 🧠 Quiz
 
-**Q1: Nếu đối tác ngân hàng muốn gửi cho bạn toàn bộ lịch sử giao dịch của 10 triệu người dùng, bạn nên chọn File-based hay API Ingestion? Tại sao?**
-
+**Q1: Khi nào file-based ingestion hợp hơn API ingestion?**
 <details>
 <summary>👁️ Xem đáp án</summary>
-
-Nên chọn **File-based Ingestion** (bảo họ xuất ra file CSV/Parquet rồi đẩy lên S3/SFTP). Nếu dùng API, bạn sẽ phải xử lý việc chia nhỏ 10 triệu records thành hàng nghìn request (Pagination), rất tốn thời gian, dễ đứt kết nối giữa chừng và tạo tải không cần thiết lên server API của đối tác.
-
+Khi dữ liệu bulk rất lớn và chỉ cần batch theo lịch (daily/hourly). File-based thường đơn giản hơn, ổn định hơn về throughput và giảm áp lực lên API của đối tác.
 </details>
 
-**Q2: Webhook khác Polling ở điểm cốt lõi nào?**
-
+**Q2: Vì sao idempotency quan trọng trong ingestion?**
 <details>
 <summary>👁️ Xem đáp án</summary>
-
-- **Polling** là cơ chế Kéo (Pull): Bạn (Client) phải liên tục hỏi Server xem có dữ liệu mới không.
-- **Webhook** là cơ chế Đẩy (Push): Bạn tạo sẵn một địa chỉ nhận thư (Endpoint). Khi Server có sự kiện/dữ liệu mới, nó sẽ tự động gửi thẳng vào địa chỉ đó. Webhook real-time hơn và tiết kiệm resource hơn Polling.
-
+Vì ingestion jobs có thể retry hoặc rerun. Nếu không idempotent, bạn dễ tạo duplicate data hoặc lệch trạng thái downstream.
 </details>
+
+---
+**Tags:** #data-engineering #ingestion #api #file #concept #intermediate

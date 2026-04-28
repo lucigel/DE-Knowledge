@@ -1,52 +1,52 @@
-# Workflow — Organize Notes Into Proper Structure
+# Workflow  Organize Notes Into Proper Structure
 
 Always begin response with:
 
 [Workflow Activated: Organize Notes]
 
-Khi user nói:
+Khi user ni:
 
-- sắp xếp lại note
-- đưa note vào đúng chỗ
+- sp xp li note
+- a note vo ng ch
 - organize notes
-- phân loại lại notes
-- dọn vault
-- sửa cấu trúc thư mục
+- phn loi li notes
+- dn vault
+- sa cu trc th mc
 
-thì thực hiện:
+th thc hin:
 
 ## Goal
 
-Scan thư mục hiện tại (hoặc project hiện tại) và tìm các note đang:
+Scan th mc hin ti (hoc project hin ti) v tm cc note ang:
 
-- nằm sai folder
-- nằm ở root nhưng đáng ra thuộc subfolder
-- trùng/chồng chủ đề
-- tên chưa đúng convention
-- có thể gom thành category rõ hơn
+- nm sai folder
+- nm  root nhng ng ra thuc subfolder
+- trng/chng ch 
+- tn cha ng convention
+- c th gom thnh category r hn
 
 ---
 
 ## Classification Principles
 
-Phân note theo topic thực chất, không theo tên ngẫu nhiên.
+Phn note theo topic thc cht, khng theo tn ngu nhin.
 
-Ưu tiên đặt note vào:
+u tin t note vo:
 
-1. Chủ đề nền tảng (foundations)
-2. Subtopic phù hợp nhất
+1. Ch  nn tng (foundations)
+2. Subtopic ph hp nht
 3. Theo prerequisite hierarchy
 
-Ví dụ:
+V d:
 
 SQL fundamentals
-→ 00-foundations/databases/
+ 00-foundations/databases/
 
 Hash tables
-→ 00-foundations/programming-languages/
+ 00-foundations/programming-languages/
 
 System design scalability
-→ 00-foundations/system-design/
+ 00-foundations/system-design/
 
 ---
 
@@ -77,10 +77,10 @@ Return:
 ## Proposed Reorganization
 
 Current:
-[file] → [current location]
+[file]  [current location]
 
 Suggested:
-[file] → [new location]
+[file]  [new location]
 
 Reason:
 why this classification makes sense
@@ -107,9 +107,9 @@ Avoid:
 
 If user says:
 
-"sắp xếp lại note"
+"sp xp li note"
 
-"đưa note đúng chỗ"
+"a note ng ch"
 
 "organize this vault"
 

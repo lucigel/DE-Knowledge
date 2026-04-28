@@ -1,82 +1,65 @@
-# Schema Evolution & Enforcement
+﻿# Schema Evolution & Enforcement (Delta Lake)
 
 ## ❓ Vấn đề Tool này giải quyết
 
-Pipeline upstream thay đổi schema (thêm cột `phone_number`) mà downstream không biết → data ghi vào bảng bị lỗi hoặc gây lỗi im lặng. Cần cơ chế **kiểm soát** khi nào cho phép schema thay đổi, khi nào reject.
+Upstream schema thường xuyên thay đổi (thêm cột, đổi type...). Nếu downstream không kiểm soát tốt, pipeline có thể:
+
+- fail ngay khi ghi dữ liệu
+- hoặc tệ hơn: sai dữ liệu một cách im lặng
+
+Cần cơ chế rõ ràng để biết khi nào reject schema change, khi nào cho phép evolve.
 
 ## ⚙️ Cách hoạt động
 
-**Schema Enforcement (mặc định):** Delta Lake so sánh schema của data đang ghi với schema bảng. Không khớp → reject, không ghi gì cả.
+Delta Lake có hai hành vi quan trọng:
 
-**Schema Evolution:** Khi bật `mergeSchema`, Delta tự động thêm cột mới vào schema bảng. Records cũ không có cột mới → tự điền NULL.
+- **Schema Enforcement** (mặc định): schema mismatch sẽ bị reject
+- **Schema Evolution** (khi bật `mergeSchema`): cho phép thêm cột mới tương thích
 
 ## 💻 Cú pháp / Code Examples
 
-### Schema Enforcement — Bảo vệ bảng
-
 ```python
-# Bảng có schema: id, name, email
-# Source gửi thêm cột phone_number → LỖI
+# Enforcement: mismatch -> error
 new_data.write.format("delta") \
     .mode("append") \
     .saveAsTable("silver.customers")
-# AnalysisException: schema mismatch detected
 ```
 
-### Schema Evolution — Tự động thêm cột
-
 ```python
-# Bật mergeSchema → Delta tự thêm cột phone_number
+# Evolution: add compatible columns
 new_data.write.format("delta") \
     .mode("append") \
     .option("mergeSchema", "true") \
     .saveAsTable("silver.customers")
-# Kết quả: schema = id, name, email, phone_number
-# Records cũ: phone_number = NULL
 ```
 
-### Những thay đổi ĐƯỢC và KHÔNG ĐƯỢC phép
-
 ```python
-# ✅ ĐƯỢC với mergeSchema=true:
-# - Thêm cột mới
-# - NOT NULL → nullable
-
-# ❌ KHÔNG ĐƯỢC dù bật evolution:
-# - Đổi kiểu: STRING → INT
-# - Xóa cột
-# - Đổi tên cột (trừ khi bật column mapping)
-
-# Muốn đổi kiểu → phải overwrite toàn bộ (NGUY HIỂM)
+# Overwrite schema (high impact)
 new_data.write.format("delta") \
     .mode("overwrite") \
     .option("overwriteSchema", "true") \
     .saveAsTable("silver.customers")
-# Xóa hết data cũ + thay schema mới hoàn toàn
 ```
 
 ## ⚠️ Gotchas & Common Mistakes
 
-- **Enforcement là mặc định** — bảo vệ bảng khỏi schema changes không mong muốn.
-- **mergeSchema** chỉ cho phép **thêm** cột, không cho phép đổi type hoặc xóa cột.
-- **overwriteSchema** xóa hết data cũ — chỉ dùng khi thực sự muốn thay đổi schema hoàn toàn.
+- nghĩ `mergeSchema` xử lý được mọi kiểu schema change (thực tế chỉ hỗ trợ một số trường hợp tương thích)
+- dùng `overwriteSchema` mà không đánh giá impact downstream
+- không version/contract schema giữa teams, khiến evolve thiếu kiểm soát
 
 ## 🔗 Related Notes
 
-- [[delta-lake-practice]] — Nền tảng tạo table
-- [[merge-into-upsert]] — MERGE có thể trigger schema evolution
-- [[table-formats]] — Schema evolution là feature chung của modern table formats
+- [[delta-lake-practice]] — thao tác table cơ bản trước khi đi sâu schema behavior.
+- [[merge-into-upsert]] — MERGE workflows thường đi kèm schema changes.
+- [[schema-evolution]] — note nền tảng cross-platform về schema compatibility.
 
 ## 🧠 Quiz
 
-**Q1: Schema enforcement và schema evolution khác nhau thế nào?**
-
+**Q1: Enforcement và Evolution khác nhau như thế nào?**
 <details>
 <summary>👁️ Xem đáp án</summary>
-
-Enforcement (mặc định): reject data nếu schema không khớp — bảo vệ bảng. Evolution (bật mergeSchema): tự động thêm cột mới từ source vào schema bảng — linh hoạt hơn. Hai chế độ đối lập: enforcement chặt chẽ, evolution linh hoạt.
-
+Enforcement ưu tiên an toàn: schema lệch thì reject. Evolution ưu tiên linh hoạt: cho phép một số thay đổi tương thích (như thêm cột) khi bật cấu hình phù hợp.
 </details>
 
 ---
-**Tags:** #data-engineering #lakehouse #databricks #delta-lake #schema #tool #intermediate
+**Tags:** #data-engineering #lakehouse #delta-lake #schema #tool #intermediate

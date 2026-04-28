@@ -21,6 +21,7 @@ Core concepts and building blocks.
 ## Language Concepts
 
 - [[java-for-de-moc|Java For Data Engineering]]
+- [[python-for-de-moc|Python For Data Engineering]]
 - [[python-c3-linearization]]
 
 ---
@@ -35,8 +36,8 @@ Core concepts and building blocks.
 
 Kiến thức Foundations là nền tảng cho:
 
-- [[Query-MOC|Query & Transform]] (cần hiểu SQL + algorithms)
-- [[Storage-MOC|Storage]] (cần hiểu B-Tree, Hash Table để hiểu Indexing)
-- [[Movement-MOC|Data Movement]] (cần tư duy kiến trúc)
+- [[query-moc|Query & Transform]] (cần hiểu SQL + algorithms)
+- [[storage-moc|Storage]] (cần hiểu B-Tree, Hash Table để hiểu Indexing)
+- [[movement-moc|Data Movement]] (cần tư duy kiến trúc)
 
 ---

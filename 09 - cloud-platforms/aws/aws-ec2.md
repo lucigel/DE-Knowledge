@@ -1,79 +1,102 @@
-# AWS EC2 (Elastic Compute Cloud)
+﻿# AWS EC2
 
 ## ❓ Vấn đề Tool này giải quyết
 
-Khi xây dựng Data Pipeline (Ví dụ: Cài đặt Airflow, Kafka hay dbt), bạn cần máy chủ (Server). 
-- Nếu mua máy chủ vật lý (On-premise): Phải chờ vài tuần để giao hàng, tốn tiền điện, máy lạnh, và tự thuê kỹ sư mạng cấu hình. Nếu dự án thất bại, đống máy chủ đó biến thành sắt vụn vô dụng.
-- Nếu lượng truy cập vào dịp Black Friday tăng gấp 10 lần, máy chủ vật lý sẽ sập vì không thể nâng cấp RAM ngay lập tức.
+Nhiều bài toán Data Engineering cần môi trường compute linh hoạt mà managed services chưa cover hết:
 
-## 💡 Giải pháp & Tư duy
+- tự host Airflow/Kafka/Trino
+- chạy workers tùy biến theo workload nội bộ
+- triển khai service phụ trợ có dependency đặc thù
 
-**AWS EC2 (Elastic Compute Cloud)** giải quyết bài toán trên bằng khái niệm **IaaS (Infrastructure as a Service)**. 
-Tư duy của EC2 là: "Thuê máy tính ảo theo giờ".
-Chỉ với vài click chuột, bạn có ngay một máy chủ (Instance) chạy Linux hoặc Windows trong vòng 1 phút, cắm mạng Internet sẵn sàng. Bạn có toàn quyền truy cập (Root access) để cài bất cứ phần mềm Data nào bạn thích. Khi không dùng nữa, bạn ấn nút "Terminate" và ngừng trả tiền. 
-
-Chữ "Elastic" (Đàn hồi) có nghĩa là: Bạn có thể chọn máy chủ 1GB RAM hôm nay, và ngày mai nâng cấp nó lên 256GB RAM chỉ bằng một cú restart máy, không cần tháo ốc vít hay đi mua linh kiện.
+Nếu dùng hạ tầng vật lý hoặc quy trình cấp máy thủ công, provisioning chậm và scale khó theo nhu cầu biến động.
 
 ## ⚙️ Cách hoạt động (cơ chế cốt lõi)
 
-### 1. Phân loại máy chủ (Instance Types)
-EC2 không có một loại máy duy nhất, nó chia thành các "Dòng máy" (Families) tối ưu cho từng mục đích của Data Engineer:
-- **Dòng T (Ví dụ: `t3.micro`):** Rẻ nhất, dùng để chạy thử nghiệm hoặc chạy các tool nhẹ như Airflow Webserver.
-- **Dòng R (Memory Optimized - Ví dụ: `r5.2xlarge`):** Rất nhiều RAM. Chuyên dùng để chạy In-memory database (Redis) hoặc Apache Spark (Cần rất nhiều RAM để Cache dữ liệu).
-- **Dòng C (Compute Optimized - Ví dụ: `c5.xlarge`):** CPU cực mạnh. Chuyên dùng để chạy các Job nén/giải nén dữ liệu Parquet, biến đổi dữ liệu nặng (dbt transformations).
+### 1. Compute-as-a-Service
 
-### 2. Các tùy chọn thanh toán (Purchasing Options)
-Đây là kiến thức quan trọng nhất để cứu công ty khỏi hóa đơn tiền tỷ:
-- **On-Demand (Xài bao nhiêu trả bấy nhiêu):** Đắt nhất. Phù hợp cho việc thử nghiệm ngắn hạn.
-- **Reserved Instances (Trả trước 1-3 năm):** Giảm đến 72% giá. Dành cho các máy chủ luôn phải chạy 24/7 (Ví dụ: Kafka Cluster, Airflow Scheduler).
-- **Spot Instances (Đấu giá máy bay ế):** Giảm đến 90% giá. AWS bán rẻ những máy chủ đang rảnh rỗi. NHƯNG AWS có quyền "giật" lại máy và tắt máy của bạn bất cứ lúc nào với vỏn vẹn 2 phút báo trước. Phù hợp cực kỳ để chạy các Spark Job (Vì Spark có khả năng Fault Tolerance, chết máy này nó tự chạy lại ở máy khác).
+EC2 cung cấp máy ảo theo model IaaS. Bạn kiểm soát gần như toàn bộ stack từ OS lên ứng dụng:
+
+- chọn AMI
+- chọn instance type
+- gắn EBS/network/security groups
+- cấu hình autoscaling và lifecycle
+
+### 2. Instance families và workload fit
+
+- `t*`: burstable, lab/dev/light workloads
+- `c*`: compute-optimized (ETL CPU-heavy)
+- `r*`: memory-optimized (in-memory processing, cache-heavy)
+- `i*` / storage-focused: local NVMe IOPS cao cho use case đặc thù
+
+### 3. Pricing models
+
+- **On-Demand**: linh hoạt nhất, giá cao nhất
+- **Savings Plans/Reserved**: rẻ hơn cho workload ổn định dài hạn
+- **Spot**: rất rẻ, nhưng có interruption risk
+
+### 4. EC2 trong data platform
+
+EC2 mạnh khi bạn cần:
+
+- runtime custom
+- network topology phức tạp
+- tuning sâu ở OS/JVM/service-level
+
+Đổi lại, team phải tự gánh vận hành: patching, hardening, monitoring, backup, capacity planning.
 
 ## 💻 Cú pháp / Code Examples
 
-Khi bạn thuê EC2, bạn không tương tác bằng chuột mà thường dùng SSH (Terminal) hoặc Code (Terraform) để tự động hóa:
+```bash
+# SSH vào EC2
+ssh -i "my-key-pair.pem" ec2-user@ec2-198-51-100-1.compute-1.amazonaws.com
+```
 
 ```bash
-# Lệnh kết nối SSH vào máy chủ EC2 (sử dụng file chìa khóa bảo mật .pem)
-ssh -i "my-key-pair.pem" ec2-user@ec2-198-51-100-1.compute-1.amazonaws.com
-
-# Sau khi vào máy, bạn cài đặt phần mềm Data như 1 máy tính bình thường
-sudo yum install docker
+# Cài docker trên Amazon Linux
+sudo yum install -y docker
+sudo systemctl enable docker
 sudo systemctl start docker
+```
+
+```bash
+# Ví dụ nhanh tạo EC2 bằng AWS CLI (rút gọn)
+aws ec2 run-instances \
+  --image-id ami-xxxxxxxx \
+  --instance-type m6i.large \
+  --count 1 \
+  --key-name my-key \
+  --security-group-ids sg-xxxxxxxx \
+  --subnet-id subnet-xxxxxxxx
 ```
 
 ## ⚠️ Gotchas & Common Mistakes
 
-- **Quên tắt máy (Zombie Instances):** Sai lầm kinh điển của người mới học AWS. Bật con máy `r5.24xlarge` (768GB RAM) lên để test Spark, rồi đi ngủ quên tắt. Sáng hôm sau tỉnh dậy hóa đơn thẻ tín dụng bị trừ $1000. Hãy nhớ: "Stop" máy vẫn tốn tiền ổ cứng (EBS), phải "Terminate" máy mới hoàn toàn ngưng tính phí.
-- **Bảo mật Security Group lỏng lẻo:** Mở cổng `0.0.0.0/0` (Cho phép cả thế giới truy cập) vào cổng 5432 (PostgreSQL) hoặc 6379 (Redis) trên EC2. Chỉ sau 5 phút, Hacker sẽ quét thấy máy của bạn, cài mã độc tống tiền (Ransomware) hoặc dùng máy của bạn để đào Bitcoin. Hãy chỉ mở cổng IP cho duy nhất máy tính của bạn (My IP) hoặc các máy chủ nội bộ.
+- quên terminate instances sau test load -> chi phí tăng mạnh
+- mở security groups quá rộng (`0.0.0.0/0`) cho DB/Redis/Kafka ports
+- không bake AMI hoặc IaC -> môi trường drift và khó tái lập
+- đặt stateful workloads trên instance store mà không backup strategy
+- dùng Spot cho thành phần control-plane quan trọng (scheduler/metadata DB)
 
 ## 🔗 Related Notes
 
-- [[aws-emr]] — EMR thực chất là một dàn máy EC2 được AWS cài đặt sẵn Hadoop và Spark.
-- [[aws-redshift]] — Nếu bạn tự cài Data Warehouse lên EC2, bạn phải tự bảo trì. Redshift là dịch vụ lo trọn gói việc đó.
+- [[aws-emr]] — EMR dùng EC2 làm compute layer đã được managed phần lớn.
+- [[aws-glue]] — hướng serverless ETL khi không muốn quản cluster.
+- [[airflow-overview]] — self-managed Airflow thường triển khai trên EC2.
+- [[performance-scalability]] — scale-up/scale-out decisions ở hạ tầng.
 
 ## 🧠 Quiz
 
-**Q1: Đội Data Engineering của bạn cần chạy một Job Apache Spark tính toán Báo cáo Doanh Thu hàng đêm, Job này chạy khoảng 2 tiếng là xong. Bạn nên chọn hình thức thuê EC2 nào (On-Demand, Reserved, hay Spot) để tiết kiệm chi phí nhất mà vẫn đảm bảo an toàn?**
-
+**Q1: Khi nào EC2 hợp hơn managed service?**
 <details>
 <summary>👁️ Xem đáp án</summary>
+Khi cần kiểm soát runtime sâu, dependency đặc thù, hoặc kiến trúc không khớp abstraction của managed service.
+</details>
 
-Chắc chắn là **Spot Instances**. 
-Vì Job Spark chỉ chạy 2 tiếng (Không cần chạy 24/7 nên không mua Reserved). Nếu dùng On-Demand thì quá đắt. Mặc dù Spot Instances có rủi ro bị AWS tắt đột ngột, nhưng Apache Spark được thiết kế với cơ chế Fault Tolerance cực tốt, nếu một Node (EC2) bị tắt, Spark sẽ tự động cấp lại Task đó cho Node khác chạy lại, đảm bảo Job vẫn hoàn thành mà lại tiết kiệm được đến 90% chi phí.
-
+**Q2: Vì sao Spot không nên dùng cho mọi thành phần?**
+<details>
+<summary>👁️ Xem đáp án</summary>
+Vì Spot có thể bị reclaim bất kỳ lúc nào. Nó hợp cho workload chịu gián đoạn, không hợp cho control-plane/stateful critical components.
 </details>
 
 ---
-
-**Q2: Tại sao người ta nói EC2 là dịch vụ Unmanaged (Không được quản lý), và điều đó gây áp lực gì cho Data Engineer?**
-
-<details>
-<summary>👁️ Xem đáp án</summary>
-
-Vì EC2 chỉ giao cho bạn "Cái xác máy tính" (IaaS). Bắt đầu từ hệ điều hành trở lên, BẠN phải tự chịu trách nhiệm. Nếu ổ cứng bị đầy (100% Disk), BẠN phải tự vào xóa. Nếu phần mềm PostgreSQL bị lỗi bộ nhớ, BẠN phải tự fix. Nếu máy tính bị lỗi hệ điều hành và sập, BẠN phải tự khởi động lại.
-Trong khi đó, với các dịch vụ Managed (Như Amazon RDS, hay Athena), AWS sẽ bao thầu luôn việc cài đặt, update vá lỗi, và tự động nâng cấp ổ cứng khi đầy.
-
-</details>
-
----
-**Tags:** #data-engineering #cloud #aws #ec2 #compute #concept #beginner
+**Tags:** #data-engineering #aws #ec2 #cloud #tool #intermediate

@@ -1,17 +1,17 @@
 # Medium Project: Real-time Crypto Analytics Platform
 
 > [!IMPORTANT]
-> Dự án này sử dụng dữ liệu thật từ Binance. Yêu cầu máy tính có kết nối Internet ổn định.
+> D n ny s dng d liu tht t Binance. Yu cu my tnh c kt ni Internet n nh.
 
-## 1. Kiến trúc hệ thống (Architecture)
+## 1. Kin trc h thng (Architecture)
 `Binance WebSocket` -> `Python Ingestor` -> `Kafka` -> `Flink (Processing)` -> `Iceberg (Storage)` -> `Trino` -> `Superset`
-*Bổ sung:* `Prometheus` & `Grafana` để giám sát.
+*B sung:* `Prometheus` & `Grafana`  gim st.
 
-## 2. Phase 1: Ingestion (Dữ liệu thật)
-Chúng ta sẽ dùng thư viện `websocket-client` trong Python để kết nối tới:
+## 2. Phase 1: Ingestion (D liu tht)
+Chng ta s dng th vin `websocket-client` trong Python  kt ni ti:
 `wss://stream.binance.com:9443/ws/btcusdt@trade`
 
-Dữ liệu thô sẽ có dạng:
+D liu th s c dng:
 ```json
 {
   "e": "trade",     // Event type
@@ -24,21 +24,21 @@ Dữ liệu thô sẽ có dạng:
 ```
 
 ## 3. Phase 2: Flink SQL (Complex Logic)
-Bạn sẽ viết các câu lệnh Flink SQL để tính toán:
-1. **Minutely Candles:** Giá mở, cao, thấp, đóng trong mỗi 1 phút.
-2. **Anomaly Detection:** Nếu `Price_current > Price_avg_last_30s * 1.05` -> Đẩy cảnh báo vào một Kafka Topic khác.
+Bn s vit cc cu lnh Flink SQL  tnh ton:
+1. **Minutely Candles:** Gi m, cao, thp, ng trong mi 1 pht.
+2. **Anomaly Detection:** Nu `Price_current > Price_avg_last_30s * 1.05` -> y cnh bo vo mt Kafka Topic khc.
 
 ## 4. Phase 3: Iceberg Optimization
-Học cách dùng:
+Hc cch dng:
 - `partitioned-by (hour(event_time))`
 - `write.format.default = 'parquet'`
-- `vacuum` và `snapshot expiration` để dọn dẹp dữ liệu cũ.
+- `vacuum` v `snapshot expiration`  dn dp d liu c.
 
 ---
 
-## 5. Lộ trình thực hiện chi tiết
-1. **Bước 1:** Dựng Docker Stack (Bao gồm cả Prometheus/Grafana).
-2. **Bước 2:** Chạy script `binance_ingestor.py`.
-3. **Bước 3:** Tạo Flink Table kết nối Kafka với Schema của Binance.
-4. **Bước 4:** Thực hiện câu lệnh SQL "Phát hiện biến động" (Anomaly Detection).
-5. **Bước 5:** Theo dõi qua Grafana Dashboard.
+## 5. L trnh thc hin chi tit
+1. **Bc 1:** Dng Docker Stack (Bao gm c Prometheus/Grafana).
+2. **Bc 2:** Chy script `binance_ingestor.py`.
+3. **Bc 3:** To Flink Table kt ni Kafka vi Schema ca Binance.
+4. **Bc 4:** Thc hin cu lnh SQL "Pht hin bin ng" (Anomaly Detection).
+5. **Bc 5:** Theo di qua Grafana Dashboard.

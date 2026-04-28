@@ -1,70 +1,120 @@
----
-tags:
-  - storage
-  - performance
-  - partitioning
-updated: 2026-04-19
-related:
-  - "[[Indexes and Indexing Strategy]]"
-  - "[[File Format]]"
-  - "[[Page in DBMS]]"
----
+﻿# Partitioning Strategy
 
-## Partition
+## ❓ Vấn đề
 
-**Partition** là kỹ thuật chia **một bảng lớn** thành nhiều **bảng con (partition)** nhỏ hơn, mỗi bảng lưu trữ một phần dữ liệu dựa trên điều kiện phân vùng
+Khi bảng rất lớn, nhiều query chỉ cần một phần nhỏ dữ liệu nhưng vẫn phải scan toàn bộ table. Ví dụ bảng `orders` có 1 tỷ rows, nhưng hầu hết dashboard chỉ hỏi dữ liệu của tháng hiện tại.
 
-Có các loại Parttion sau
+Ngoài ra, các tác vụ như xóa dữ liệu cũ, archive, hoặc reload theo từng kỳ cũng trở nên rất đắt nếu phải thao tác row-by-row.
 
-|Loại Partition|Mô tả|Ví dụ ứng dụng|
+## 💡 Giải pháp & Tư duy
+
+Partitioning chia một bảng lớn thành nhiều phần nhỏ dựa trên một khóa có tính tự nhiên như thời gian, region hoặc category. Ý tưởng không phải là làm dữ liệu "nhỏ lại" về mặt logic, mà là giúp engine:
+
+- chỉ đọc đúng phần liên quan của dữ liệu
+- quản lý lifecycle theo khối lớn
+- tổ chức dữ liệu vật lý dễ scale hơn
+
+Tư duy quan trọng: partitioning chỉ có giá trị khi nó khớp với **pattern filter thực tế** của query.
+
+## 🔧 Công cụ / Khái niệm ra đời
+
+### Các loại partition phổ biến
+
+| Loại | Ý tưởng | Ví dụ |
 |---|---|---|
-|`RANGE`|Chia theo khoảng giá trị|`sale_date` chia theo quý/năm|
-|`LIST`|Chia theo danh sách cụ thể|`country IN ('VN', 'US', 'UK')`|
-|`HASH`|Chia theo hàm băm của giá trị|`user_id % 4`|
-|`COMPOSITE`|Kết hợp nhiều kiểu phân vùng|`RANGE(date) + LIST(region)`|
+| RANGE | chia theo khoảng giá trị | theo ngày, tháng, năm |
+| LIST | chia theo danh sách giá trị | theo country, region |
+| HASH | chia theo hàm băm | theo `user_id % N` |
+| COMPOSITE | kết hợp nhiều kiểu | `RANGE(date) + LIST(region)` |
 
-### **Các điểm cần chú ý:**
+### Partition Pruning
 
-- Partition giúp **tối ưu truy vấn SELECT** bằng cách **chỉ đọc các partition liên quan** (gọi là **Partition Pruning**).
-- Từng partition hoạt động **gần như một bảng riêng biệt** → cần tạo index, constraint, foreign key… cho từng partition.
-- Một số hệ thống (Oracle, SQL Server Enterprise) hỗ trợ **Global Index**, nhưng phần lớn như PostgreSQL, MySQL thì **không**.
+Đây là optimization quan trọng nhất. Nếu query filter trên partition key, engine có thể bỏ qua hoàn toàn các partition không liên quan.
 
-### Khi nào nên dùng Partition?
+Ví dụ:
 
-- Bảng có kích thước rất lớn (hàng triệu đến hàng tỷ bản ghi)
-- Dữ liệu có tính phân vùng tự nhiên (theo thời gian, khu vực, loại dữ liệu,…)
-- Truy vấn thường chỉ tập trung vào **một phần nhỏ dữ liệu** (ví dụ: chỉ lấy dữ liệu trong một tháng hoặc một vùng)
-- Cần xóa dữ liệu theo khối lớn (ví dụ: xóa toàn bộ bản ghi của năm cũ → DROP PARTITION nhanh hơn DELETE)
+- partition theo tháng
+- query chỉ lấy tháng `2024-01`
+- database chỉ mở đúng partition đó thay vì scan cả bảng
 
-### Những giới hạn của Partition
+## 📌 Key Concepts
 
-- Partition **không tự động** giúp tăng tốc nếu **query không đi qua cột phân vùng**
-- Nếu sử dụng các hàm trên cột phân vùng trong `WHERE` (như `YEAR(date) = 2024`) → sẽ không được pruning
-- Mỗi partition cần tạo **index, ràng buộc** riêng (nếu cần)
-- Một số DBMS **có giới hạn số lượng partition** (PostgreSQL nên < 1000 để tránh làm chậm query planner)
+- **Partition key phải khớp workload**: nếu query thường filter theo `order_date`, partition theo thời gian thường hợp lý hơn partition theo `status`.
+- **Partition không thay thế index**: pruning giảm số partition phải scan, còn index giúp tìm nhanh bên trong partition.
+- **Too many partitions** là anti-pattern: quá nhiều partition làm metadata và query planning nặng hơn.
+- **Function trên partition key có thể phá pruning**: `YEAR(order_date) = 2024` thường kém hơn filter theo range gốc.
+- **Partition rất mạnh cho data lifecycle**: `DROP PARTITION` nhanh hơn rất nhiều so với `DELETE` hàng triệu rows.
 
-### So sánh Partition với các kỹ thuật khác
-|Kỹ thuật|Mục tiêu|Khác biệt|
-|---|---|---|
-|**Partition**|Chia 1 bảng thành nhiều phần nhỏ (trong 1 DB)|Phân chia **logic** nhưng vẫn nằm cùng 1 bảng|
-|**Sharding**|Chia dữ liệu ra nhiều **node vật lý**|Scale out, dùng trong hệ thống phân tán|
-|**Indexing**|Tăng tốc tìm kiếm|Không thay đổi cách lưu dữ liệu, không phân vùng|
+## 💻 Code Example
+
+```sql
+-- RANGE partition by month
+CREATE TABLE orders (
+    id BIGINT,
+    customer_id INT,
+    amount DECIMAL(10,2),
+    order_date DATE
+) PARTITION BY RANGE (order_date);
+
+CREATE TABLE orders_2024_01 PARTITION OF orders
+    FOR VALUES FROM ('2024-01-01') TO ('2024-02-01');
+
+CREATE TABLE orders_2024_02 PARTITION OF orders
+    FOR VALUES FROM ('2024-02-01') TO ('2024-03-01');
+```
+
+```sql
+-- ✅ Good for pruning
+SELECT *
+FROM orders
+WHERE order_date >= '2024-01-01'
+  AND order_date < '2024-02-01';
+
+-- ❌ Often breaks pruning
+SELECT *
+FROM orders
+WHERE YEAR(order_date) = 2024;
+```
+
+```sql
+-- Fast retention cleanup
+DROP TABLE orders_2024_01;
+```
+
+## 🖼️ Diagram Suggestion
+
+Tìm diagram về chủ đề này với keywords:
+- `"database partitioning range list hash diagram"`
+- `"partition pruning query optimization"`
+- `"partitioning vs sharding vs indexing comparison"`
+- Nguồn gợi ý: PostgreSQL docs, Citus blog
+
+## 🔗 Related Notes
+
+- [[indexes-and-indexing-strategy]] — index và partition giải quyết hai lớp vấn đề khác nhau.
+- [[pages-in-dbms]] — pruning thực chất là giảm số page phải đọc.
+- [[file-formats]] — trong data lake, partition thường map thành thư mục dữ liệu.
+- [[table-formats]] — Iceberg và Delta Lake có thêm metadata để quản lý partition hiệu quả hơn.
+
+## 🧠 Quiz
+
+**Q1: Partitioning khác indexing ở điểm nào?**
+<details>
+<summary>👁️ Xem đáp án</summary>
+Partitioning chia dữ liệu thành các vùng lớn để giảm phạm vi scan và quản lý lifecycle. Indexing là cấu trúc phụ để tra cứu nhanh trong dữ liệu. Partitioning không thay thế index và ngược lại.
+</details>
+
+**Q2: Khi nào partitioning không giúp nhiều?**
+<details>
+<summary>👁️ Xem đáp án</summary>
+Khi query hiếm khi filter theo partition key, hoặc khi số partition quá lớn làm planning/metadata overhead tăng mạnh.
+</details>
+
+**Q3: Vì sao `DROP PARTITION` nhanh hơn `DELETE` nhiều rows?**
+<details>
+<summary>👁️ Xem đáp án</summary>
+Vì engine bỏ cả khối dữ liệu vật lý hoặc metadata reference trong một bước, thay vì xóa từng row và cập nhật index/log cho từng dòng.
+</details>
 
 ---
-
-## Câu hỏi ôn tập
-
-1. Partition khác Sharding ở điểm nào?
-2. **Partition Pruning** là gì? Cho ví dụ query được và không được pruning.
-3. Tại sao `WHERE YEAR(date) = 2024` không được partition pruning, nhưng `WHERE date >= '2024-01-01' AND date < '2025-01-01'` lại được?
-4. Khi nào nên kết hợp Partition với [[Indexes and Indexing Strategy|Index]]? Cho ví dụ.
-5. PostgreSQL có hỗ trợ Global Index không? Tại sao điều này quan trọng?
-
----
-
-## Related Topics
-
-- [[Indexes and Indexing Strategy]] — Partition + Index kết hợp để tối ưu hiệu năng query trên bảng lớn. Mỗi partition cần tạo index riêng
-- [[Page in DBMS]] — Partition giúp giảm số lượng Page cần đọc khi query chỉ liên quan đến một phần dữ liệu
-- [[File Format]] — Partition chia dữ liệu thành các file riêng biệt (Parquet/ORC), mỗi partition = một thư mục trên disk
-- [[Table Format]] — Delta Lake / Iceberg hỗ trợ Partitioning nhiều cấp và partition evolution
+**Tags:** #data-engineering #storage #partitioning #performance #concept #intermediate
